@@ -1,0 +1,115 @@
+package com.tvflix.ui.details
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.tvflix.shared.model.CatalogItem
+import com.tvflix.shared.model.Quality
+import com.tvflix.ui.player.PlaybackUiState
+import java.util.Locale
+
+@Composable
+fun DetailsScreen(
+    item: CatalogItem,
+    playbackState: PlaybackUiState,
+    onWatch: () -> Unit,
+    onCancelPreload: () -> Unit,
+    onBack: () -> Unit,
+    onOpenSettings: () -> Unit
+) {
+    Column(modifier = Modifier.fillMaxSize().padding(40.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text("← Назад") }
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = onOpenSettings) { Text("Настройки") }
+        }
+        Text(item.title, style = MaterialTheme.typography.headlineLarge)
+        Text(
+            item.description ?: "Описание отсутствует",
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.fillMaxWidth(0.8f)
+        )
+        Spacer(Modifier.height(8.dp))
+        Text("Сиды: ${item.seeds}", style = MaterialTheme.typography.titleMedium)
+        Text("Размер: ${formatBytes(item.sizeBytes)}", style = MaterialTheme.typography.titleMedium)
+        Text("Качество: ${qualityLabel(item.quality)}", style = MaterialTheme.typography.titleMedium)
+        Button(onClick = onWatch, enabled = playbackState !is PlaybackUiState.Preloading) {
+            Text("Смотреть")
+        }
+        if (playbackState is PlaybackUiState.Playing) {
+            Text("Воспроизведение запущено", color = MaterialTheme.colorScheme.primary)
+        }
+        if (playbackState is PlaybackUiState.Error) {
+            Text(playbackState.message, color = MaterialTheme.colorScheme.error)
+        }
+    }
+
+    if (playbackState is PlaybackUiState.Preloading) {
+        CacheLoadingDialog(playbackState, onCancelPreload)
+    }
+}
+
+@Composable
+fun CacheLoadingDialog(state: PlaybackUiState.Preloading, onCancel: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = {},
+        title = { Text("Загрузка кэша") },
+        text = {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                CircularProgressIndicator()
+                LinearProgressIndicator(
+                    progress = { state.progress },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text("${(state.progress * 100).toInt()}% · кэш ${formatBytes(state.cacheBytes)}")
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onCancel) { Text("Отмена") }
+        }
+    )
+}
+
+internal fun qualityLabel(quality: Quality): String = when (quality) {
+    Quality.CAMRIP -> "CAMRip"
+    Quality.SD -> "SD"
+    Quality.HD_720 -> "720p HD"
+    Quality.FHD_1080 -> "1080p Full HD"
+    Quality.UHD_2160 -> "2160p UHD"
+    Quality.REMUX -> "REMUX"
+    Quality.UNKNOWN -> "Не указано"
+}
+
+internal fun formatBytes(bytes: Long): String {
+    if (bytes < 1024) return "$bytes Б"
+    val units = listOf("КБ", "МБ", "ГБ", "ТБ")
+    var value = bytes.toDouble()
+    var unitIndex = -1
+    while (value >= 1024 && unitIndex < units.lastIndex) {
+        value /= 1024
+        unitIndex++
+    }
+    return String.format(Locale.US, "%.1f %s", value, units[unitIndex])
+}

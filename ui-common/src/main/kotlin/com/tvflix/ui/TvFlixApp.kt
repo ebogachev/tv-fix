@@ -1,0 +1,74 @@
+package com.tvflix.ui
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.fillMaxSize
+import com.tvflix.ui.catalog.CatalogViewModel
+import com.tvflix.ui.catalog.HomeScreen
+import com.tvflix.ui.details.DetailsScreen
+import com.tvflix.ui.navigation.AppNavigationViewModel
+import com.tvflix.ui.navigation.AppScreen
+import com.tvflix.ui.player.PlaybackViewModel
+import com.tvflix.ui.settings.SettingsScreen
+import com.tvflix.ui.settings.SettingsViewModel
+
+@Composable
+fun TvFlixApp(
+    catalogViewModel: CatalogViewModel = remember { CatalogViewModel() },
+    navigationViewModel: AppNavigationViewModel = remember { AppNavigationViewModel() },
+    playbackViewModel: PlaybackViewModel = remember { PlaybackViewModel() },
+    settingsViewModel: SettingsViewModel = remember { SettingsViewModel() }
+) {
+    val catalogState by catalogViewModel.state.collectAsState()
+    val screen by navigationViewModel.screen.collectAsState()
+    val playbackState by playbackViewModel.state.collectAsState()
+    val settingsState by settingsViewModel.state.collectAsState()
+    val currentItem = (screen as? AppScreen.Details)?.item ?: navigationViewModel.selectedItem
+    val fileSizeBytes = currentItem?.sizeBytes ?: 2L * 1024 * 1024 * 1024
+
+    MaterialTheme(colorScheme = darkColorScheme()) {
+        Surface(modifier = Modifier.fillMaxSize()) {
+            when (val currentScreen = screen) {
+                AppScreen.Home -> HomeScreen(
+                    state = catalogState,
+                    onContentTypeSelected = catalogViewModel::selectContentType,
+                    onFilterSelected = catalogViewModel::selectFilter,
+                    onMoveFocus = catalogViewModel::moveFocus,
+                    onItemSelected = navigationViewModel::openDetails,
+                    onOpenSettings = navigationViewModel::openSettings
+                )
+                is AppScreen.Details -> DetailsScreen(
+                    item = currentScreen.item,
+                    playbackState = playbackState,
+                    onWatch = {
+                        playbackViewModel.watch(
+                            item = currentScreen.item,
+                            settings = settingsState.settings,
+                            freeDiskBytes = settingsState.freeDiskBytes
+                        )
+                    },
+                    onCancelPreload = playbackViewModel::cancelPreload,
+                    onBack = {
+                        playbackViewModel.cancelPreload()
+                        navigationViewModel.back()
+                    },
+                    onOpenSettings = navigationViewModel::openSettings
+                )
+                AppScreen.Settings -> SettingsScreen(
+                    state = settingsState,
+                    fileSizeBytes = fileSizeBytes,
+                    resolvedCacheBytes = settingsViewModel.resolvedCacheBytes(fileSizeBytes),
+                    onAutoChanged = settingsViewModel::setAutoCache,
+                    onManualMbChanged = settingsViewModel::setManualCacheMb,
+                    onBack = { navigationViewModel.back() }
+                )
+            }
+        }
+    }
+}
