@@ -99,6 +99,10 @@ class TorrServeEngineRepository internal constructor(
     override fun streamUrl(hash: String, fileIndex: Int): String =
         streamUrl(baseUrl, hash, fileIndex)
 
+    /** URL режима preload: только заполняет кэш, не отдаёт видео. */
+    fun preloadUrl(hash: String, fileIndex: Int): String =
+        streamUrl(baseUrl, hash, fileIndex, preload = true)
+
     override fun preloadProgress(hash: String): Flow<Float> = flow {
         while (true) {
             val status = withContext(Dispatchers.IO) { api.get(hash) }
@@ -150,10 +154,14 @@ class TorrServeEngineRepository internal constructor(
     companion object {
         const val DEFAULT_BASE_URL = "http://127.0.0.1:8090"
 
-        internal fun streamUrl(baseUrl: String, hash: String, fileIndex: Int): String {
+        internal fun streamUrl(baseUrl: String, hash: String, fileIndex: Int): String =
+            streamUrl(baseUrl, hash, fileIndex, preload = false)
+
+        internal fun streamUrl(baseUrl: String, hash: String, fileIndex: Int, preload: Boolean): String {
             require(hash.isNotBlank()) { "Torrent hash must not be blank" }
             val encodedHash = URLEncoder.encode(hash, StandardCharsets.UTF_8.name())
-            return "${baseUrl.trimEnd('/')}/stream/stream?link=$encodedHash&index=$fileIndex&preload"
+            val mode = if (preload) "preload" else "play"
+            return "${baseUrl.trimEnd('/')}/stream/stream?link=$encodedHash&index=$fileIndex&$mode"
         }
 
         internal fun preloadProgress(preloadedBytes: Long, preloadSize: Long): Float {

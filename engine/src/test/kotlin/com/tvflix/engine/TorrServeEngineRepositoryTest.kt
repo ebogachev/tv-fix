@@ -11,11 +11,11 @@ class TorrServeEngineRepositoryTest {
     @Test
     fun buildsPreloadStreamUrlAndEncodesHash() {
         assertEquals(
-            "http://127.0.0.1:8090/stream/stream?link=abc123&index=7&preload",
+            "http://127.0.0.1:8090/stream/stream?link=abc123&index=7&play",
             TorrServeEngineRepository.streamUrl("http://127.0.0.1:8090", "abc123", 7)
         )
         assertEquals(
-            "http://127.0.0.1:8090/stream/stream?link=ab%2Fcd+%3F&index=0&preload",
+            "http://127.0.0.1:8090/stream/stream?link=ab%2Fcd+%3F&index=0&play",
             TorrServeEngineRepository.streamUrl("http://127.0.0.1:8090/", "ab/cd ?", 0)
         )
     }
