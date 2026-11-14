@@ -1,0 +1,27 @@
+# TV-Flix Desktop
+
+Compose Multiplatform desktop application for Linux/JVM 11. The window defaults to
+1920×1080 and uses the D-pad/arrow-key navigation implemented by `ui-common`.
+
+## Runtime dependencies
+
+Playback uses an external process: VLC is tried first, then mpv. Install either
+`vlc` or `mpv` and make it available on `PATH`; no libvlc/vlcj installation is
+required. Player stdout/stderr is discarded.
+
+The real engine requires a TorrServe Server executable configured with the
+`TVFLIX_TORRSERVER_BINARY` environment variable or the `tvflix.torrserver.binary`
+JVM property. If it is absent, not a file, or not executable, startup continues
+with mock catalog and engine repositories and logs a warning. The real catalog
+uses `https://rutor.org.in`, so network access is required in real mode.
+
+## Build and package
+
+```sh
+./gradlew :app-desktop:build
+./gradlew :app-desktop:packageDeb
+./gradlew :app-desktop:run
+```
+
+DEB packaging requires JDK packaging tools (`jpackage`) and the native tools it
+invokes on Linux, including `fakeroot` and `dpkg-deb`.
