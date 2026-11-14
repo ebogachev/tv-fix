@@ -8,6 +8,7 @@ import com.tvflix.shared.model.CatalogItem
 import com.tvflix.shared.model.TorrentFile
 import com.tvflix.shared.player.Player
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -136,6 +137,9 @@ class PlaybackViewModel(
         } finally {
             preloadHandle.close()
         }
+        // Даём движку перевести торрент из preload в обычный режим чтения,
+        // иначе VLC может получить повреждённое начало MKV сразу после закрытия preload.
+        delay(1_500)
         val streamUrl = engine.streamUrl(info.hash, file.index)
         val title = if (pending.files.size > 1) {
             "${pending.item.title} — ${file.name.substringAfterLast('/')}"

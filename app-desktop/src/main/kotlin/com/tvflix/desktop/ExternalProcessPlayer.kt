@@ -5,12 +5,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.io.IOException
 
 class ExternalProcessPlayer(
     private val commands: List<List<String>> = defaultCommands(),
     private val startProcess: (List<String>) -> Process = { command ->
-        ProcessBuilder(command).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
+        ProcessBuilder(command)
+            .redirectErrorStream(true)
+            .redirectOutput(ProcessBuilder.Redirect.appendTo(File("/tmp/tvflix-player.log")))
+            .start()
     }
 ) : Player {
     private val mutex = Mutex()
