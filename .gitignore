@@ -5,3 +5,5 @@ out/
 .idea/
 *.iml
 local.properties
+
+bin/
