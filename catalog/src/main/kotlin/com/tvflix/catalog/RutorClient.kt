@@ -8,6 +8,7 @@ import java.net.URL
 
 interface RutorClient {
     suspend fun fetchPage(url: String): String
+    suspend fun fetchBytes(url: String): ByteArray
 }
 
 class HttpRutorClient(
@@ -20,6 +21,22 @@ class HttpRutorClient(
     }
 
     override suspend fun fetchPage(url: String): String = withContext(Dispatchers.IO) {
+        fetchCandidates(url, "text/html,application/xhtml+xml") { connection ->
+            connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        }
+    }
+
+    override suspend fun fetchBytes(url: String): ByteArray = withContext(Dispatchers.IO) {
+        fetchCandidates(url, "application/x-bittorrent,application/octet-stream,*/*") { connection ->
+            connection.inputStream.use { it.readBytes() }
+        }
+    }
+
+    private fun <T> fetchCandidates(
+        url: String,
+        accept: String,
+        reader: (HttpURLConnection) -> T
+    ): T {
         val candidates = if (url.startsWith("http://") || url.startsWith("https://")) {
             listOf(url)
         } else {
@@ -28,31 +45,27 @@ class HttpRutorClient(
         var lastFailure: IOException? = null
         for (candidate in candidates) {
             try {
-                return@withContext fetch(candidate)
+                val connection = URL(candidate).openConnection() as HttpURLConnection
+                try {
+                    connection.requestMethod = "GET"
+                    connection.instanceFollowRedirects = true
+                    connection.connectTimeout = connectTimeoutMillis
+                    connection.readTimeout = readTimeoutMillis
+                    connection.setRequestProperty("User-Agent", "TV-Flix/1.0")
+                    connection.setRequestProperty("Accept", accept)
+                    val status = connection.responseCode
+                    if (status !in 200..299) {
+                        throw IOException("Rutor returned HTTP $status for $candidate")
+                    }
+                    return reader(connection)
+                } finally {
+                    connection.disconnect()
+                }
             } catch (failure: IOException) {
                 lastFailure = failure
             }
         }
         throw lastFailure ?: IOException("No rutor mirrors configured")
-    }
-
-    private fun fetch(url: String): String {
-        val connection = URL(url).openConnection() as HttpURLConnection
-        return try {
-            connection.requestMethod = "GET"
-            connection.instanceFollowRedirects = true
-            connection.connectTimeout = connectTimeoutMillis
-            connection.readTimeout = readTimeoutMillis
-            connection.setRequestProperty("User-Agent", "TV-Flix/1.0")
-            connection.setRequestProperty("Accept", "text/html,application/xhtml+xml")
-            val status = connection.responseCode
-            if (status !in 200..299) {
-                throw IOException("Rutor returned HTTP $status for $url")
-            }
-            connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-        } finally {
-            connection.disconnect()
-        }
     }
 
     companion object {

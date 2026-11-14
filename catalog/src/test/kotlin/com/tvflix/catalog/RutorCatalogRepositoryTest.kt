@@ -16,24 +16,31 @@ class RutorCatalogRepositoryTest {
         val movies = repository.items(ContentType.MOVIE, CatalogFilter.New)
         val series = repository.items(ContentType.SERIES, CatalogFilter.New)
 
-        assertEquals(listOf("Дюна: Часть вторая / Dune: Part Two", "Побег из Шоушенка / The Shawshank Redemption"), movies.map { it.title })
-        assertEquals(listOf("Сопрано / The Sopranos"), series.map { it.title })
-        assertEquals(listOf(RutorCatalogRepository.TOP_PATH), client.requests)
+        assertEquals(23, movies.size)
+        assertEquals("Любовь моя / El ser querido", movies.first().title)
+        assertEquals(TEST_MAGNET, movies.first().magnet)
+        assertEquals(listOf("Матрёшки"), series.map { it.title })
+        assertEquals(1, client.pageRequests.count { it == RutorCatalogRepository.TOP_PATH })
+        assertEquals(1, client.byteRequests.size)
     }
 
     @Test
-    fun filtersMovieCategoryByYear() = runBlocking {
+    fun filtersRealMovieCategoryByYearAndKind() = runBlocking {
         val client = FakeClient(mapOf(RutorCatalogRepository.MOVIES_PATH to fixture("movies-year.html")))
         val repository = RutorCatalogRepository(client)
 
         val items = repository.items(ContentType.MOVIE, CatalogFilter.Year(2023))
 
-        assertEquals(listOf("Оппенгеймер / Oppenheimer"), items.map { it.title })
-        assertEquals(listOf(RutorCatalogRepository.MOVIES_PATH), client.requests)
+        assertEquals(
+            listOf("Нападение на Рио Браво / Gunfight at Rio Bravo", "Кокаиновый медведь / Cocaine Bear"),
+            items.map { it.title }
+        )
+        assertTrue(items.all { it.type == ContentType.MOVIE && it.year == 2023 })
+        assertEquals(1, client.pageRequests.count { it == RutorCatalogRepository.MOVIES_PATH })
     }
 
     @Test
-    fun returnsDistinctYearsInDescendingOrder() = runBlocking {
+    fun returnsDistinctYearsWithoutLoadingTorrents() = runBlocking {
         val client = FakeClient(
             mapOf(
                 RutorCatalogRepository.MOVIES_PATH to fixture("movies-year.html"),
@@ -42,23 +49,35 @@ class RutorCatalogRepositoryTest {
         )
         val repository = RutorCatalogRepository(client)
 
-        assertEquals(listOf(2024, 2023, 2014, 1988), repository.years(ContentType.MOVIE))
-        assertEquals(listOf(2023, 2021, 2016, 2014), repository.years(ContentType.SERIES))
+        assertEquals(
+            listOf(2026, 2025, 2024, 2023, 2018, 2015, 1997, 1995, 1993, 1990, 1971, 1959),
+            repository.years(ContentType.MOVIE)
+        )
+        assertEquals(listOf(2026, 2025, 2024), repository.years(ContentType.SERIES))
+        assertTrue(client.byteRequests.isEmpty())
+        assertEquals(2, client.pageRequests.size)
     }
 
     @Test
-    fun searchesByTitleAndUrlEncodesQuery() = runBlocking {
+    fun searchesRealResultsAndBuildsMagnet() = runBlocking {
         val client = FakeClient { url ->
-            if (url.startsWith(RutorCatalogRepository.SEARCH_PATH)) fixture("series-year.html")
-            else error("Unexpected URL: $url")
+            when {
+                url.startsWith(RutorCatalogRepository.SEARCH_PATH) -> fixture("series-year.html")
+                url.endsWith(".html") -> fixture("details.html")
+                else -> error("Unexpected URL: $url")
+            }
         }
         val repository = RutorCatalogRepository(client)
 
-        val items = repository.search("Last of us")
+        val items = repository.search("The Rings of Power")
 
-        assertEquals(listOf("Последний из нас / The Last of Us"), items.map { it.title })
+        assertEquals(
+            listOf("Властелин колец: Кольца власти / The Lord of the Rings: The Rings of Power"),
+            items.map { it.title }
+        )
         assertEquals(ContentType.SERIES, items.single().type)
-        assertTrue(client.requests.single().endsWith("Last%20of%20us"))
+        assertEquals(TEST_MAGNET, items.single().magnet)
+        assertTrue(client.pageRequests.first().endsWith("The%20Rings%20of%20Power"))
     }
 
     @Test
@@ -67,7 +86,8 @@ class RutorCatalogRepositoryTest {
         val repository = RutorCatalogRepository(client)
 
         assertTrue(repository.search("  ").isEmpty())
-        assertTrue(client.requests.isEmpty())
+        assertTrue(client.pageRequests.isEmpty())
+        assertTrue(client.byteRequests.isEmpty())
     }
 
     @Test
@@ -79,11 +99,11 @@ class RutorCatalogRepositoryTest {
         repository.years(ContentType.MOVIE)
         now += RutorCatalogRepository.DEFAULT_CACHE_TTL_MILLIS - 1
         repository.years(ContentType.MOVIE)
-        assertEquals(1, client.requests.size)
+        assertEquals(1, client.pageRequests.size)
 
         now += 1
         repository.years(ContentType.MOVIE)
-        assertEquals(2, client.requests.size)
+        assertEquals(2, client.pageRequests.size)
     }
 
     private class FakeClient(
@@ -92,11 +112,24 @@ class RutorCatalogRepositoryTest {
     ) : RutorClient {
         constructor(fallback: (String) -> String) : this(emptyMap(), fallback)
 
-        val requests = mutableListOf<String>()
+        val pageRequests = mutableListOf<String>()
+        val byteRequests = mutableListOf<String>()
 
         override suspend fun fetchPage(url: String): String {
-            requests += url
-            return pages[url] ?: fallback?.invoke(url) ?: error("Unexpected URL: $url")
+            pageRequests += url
+            return pages[url] ?: fallback?.invoke(url)
+                ?: if (url.endsWith(".html")) fixture("details.html") else error("Unexpected URL: $url")
         }
+
+        override suspend fun fetchBytes(url: String): ByteArray {
+            byteRequests += url
+            return TEST_TORRENT
+        }
+    }
+
+    companion object {
+        private val TEST_TORRENT = "d4:infod6:lengthi1e4:name4:testee".toByteArray()
+        private const val TEST_MAGNET =
+            "magnet:?xt=urn:btih:26bbf26111e1f1f37def07e192b2597bdcc49f68"
     }
 }

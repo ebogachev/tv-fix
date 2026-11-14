@@ -10,9 +10,11 @@ internal object RutorParser {
     private val yearRegex = Regex("(?<!\\d)((?:19|20)\\d{2})(?!\\d)")
     private val parenthesizedYearRegex = Regex("\\([^)]*?((?:19|20)\\d{2})[^)]*?\\)")
     private val shortDateYearRegex = Regex("(?i)\\d{1,2}[-\\s][\\p{L}]{3,12}[-\\s](\\d{2})(?!\\d)")
+    private val exactSizeRegex = Regex("(?i)\\((\\d+)\\s+Bytes\\)")
     private val sizeRegex = Regex("(?i)(\\d+(?:[.,]\\d+)?)\\s*(B|KB|MB|GB|TB|KIB|MIB|GIB|TIB)\\b")
     private val digitsRegex = Regex("\\d+")
     private val torrentIdRegex = Regex("/torrent/(\\d+)")
+    private val sourceIdRegex = Regex("-rutor-(\\d+)\\.html(?:$|[?#])")
     private val infoHashRegex = Regex("[?&]xt=urn:btih:([^&]+)", RegexOption.IGNORE_CASE)
     private val technicalTitleRegex = Regex(
         "(?i)\\b(?:CAMRIP|TELECINE|TS|BDRIP|BLURAY|WEB[- ]?DL|WEBRIP|HDRIP|DVDRIP|HDTV|" +
@@ -24,39 +26,58 @@ internal object RutorParser {
         "(?i)(?:\\bS\\d{1,2}(?:E\\d{1,3})?\\b|\\bSEASON\\s+\\d+\\b|СЕЗОН\\s*\\d+|\\bСЕРИИ?\\b)"
     )
 
-    fun parse(html: String, defaultType: ContentType, inferType: Boolean = false): List<CatalogItem> {
+    fun parseReleases(
+        html: String,
+        defaultType: ContentType,
+        inferType: Boolean = false
+    ): List<ParsedRelease> {
         val document = Jsoup.parse(html)
-        return document.select("tr.gai, tr.tum").mapNotNull { row ->
+        return document.select("tr.release-row, tr.gai, tr.tum").mapNotNull { row ->
             val cells = row.select("td")
-            val titleLink = row.selectFirst("a[href^=\"/torrent/\"], a[href*=\"/torrent/\"]")
+            val titleLink = row.selectFirst(".dtitle a[href]")
+                ?: row.selectFirst("a[href^=\"/torrent/\"], a[href*=\"/torrent/\"]")
                 ?: return@mapNotNull null
-            val magnet = row.selectFirst("a[href^=\"magnet:\"]")?.attr("href")
-                ?: return@mapNotNull null
-            val sizeText = cells.asSequence()
+            val detailsUrl = titleLink.attr("href")
+            val magnet = row.selectFirst("a[href^=\"magnet:\"]")?.attr("href").orEmpty()
+            val sizeText = row.selectFirst(".release-size")?.text() ?: cells.asSequence()
                 .map { it.text().replace('\u00a0', ' ') }
                 .firstOrNull { sizeRegex.containsMatchIn(it) }
                 ?: return@mapNotNull null
             val rawTitle = titleLink.text()
-            val normalized = normalize(rawTitle, cells.firstOrNull()?.text().orEmpty())
-            val seedText = row.selectFirst(".green")?.text()
+            val date = row.selectFirst(".release-day")?.text() ?: cells.firstOrNull()?.text().orEmpty()
+            val normalized = normalize(rawTitle, date)
+            val seedText = row.selectFirst(".lead")?.text()
+                ?: row.selectFirst(".green")?.text()
                 ?: cells.getOrNull(cells.size - 2)?.text().orEmpty()
+            val kind = row.selectFirst(".release-kind")?.text()?.trim().orEmpty()
             val type = when {
-                inferType && !seriesRegex.containsMatchIn(rawTitle) -> ContentType.MOVIE
-                defaultType == ContentType.SERIES || seriesRegex.containsMatchIn(rawTitle) -> ContentType.SERIES
-                else -> ContentType.MOVIE
+                kind.equals("Сериал", ignoreCase = true) -> ContentType.SERIES
+                kind.isNotEmpty() -> ContentType.MOVIE
+                seriesRegex.containsMatchIn(rawTitle) -> ContentType.SERIES
+                inferType -> ContentType.MOVIE
+                else -> defaultType
             }
-            CatalogItem(
-                id = itemId(titleLink.attr("href"), magnet, rawTitle),
-                type = type,
-                title = normalized.title,
-                year = normalized.year,
-                quality = normalized.quality,
-                sizeBytes = parseSize(sizeText) ?: return@mapNotNull null,
-                seeds = digitsRegex.find(seedText)?.value?.toIntOrNull() ?: 0,
-                magnet = magnet
+            ParsedRelease(
+                detailsUrl = detailsUrl,
+                item = CatalogItem(
+                    id = itemId(detailsUrl, magnet, rawTitle),
+                    type = type,
+                    title = normalized.title,
+                    year = normalized.year,
+                    quality = normalized.quality,
+                    sizeBytes = parseSize(sizeText) ?: return@mapNotNull null,
+                    seeds = digitsRegex.find(seedText)?.value?.toIntOrNull() ?: 0,
+                    magnet = magnet
+                )
             )
         }
     }
+
+    fun magnetFromDetails(html: String): String? =
+        Jsoup.parse(html).selectFirst("a[href^=\"magnet:\"]")?.attr("href")
+
+    fun torrentUrlFromDetails(html: String): String? =
+        Jsoup.parse(html).selectFirst("a.rutor-torrent-button[href*=\"do=download\"]")?.attr("href")
 
     fun normalize(rawTitle: String, date: String = ""): NormalizedTitle {
         val decoded = Jsoup.parseBodyFragment(rawTitle).text()
@@ -82,7 +103,9 @@ internal object RutorParser {
     }
 
     fun parseSize(value: String): Long? {
-        val match = sizeRegex.find(value.replace('\u00a0', ' ')) ?: return null
+        val normalized = value.replace('\u00a0', ' ')
+        exactSizeRegex.find(normalized)?.let { return it.groupValues[1].toLongOrNull() }
+        val match = sizeRegex.find(normalized) ?: return null
         val amount = match.groupValues[1].replace(',', '.').toDoubleOrNull() ?: return null
         val multiplier = when (match.groupValues[2].uppercase()) {
             "B" -> 1L
@@ -96,7 +119,7 @@ internal object RutorParser {
     }
 
     private fun detectQuality(title: String): Quality = when {
-        Regex("(?i)\\bREMUX\\b").containsMatchIn(title) -> Quality.REMUX
+        Regex("(?i)\\b(?:BDREMUX|REMUX)\\b").containsMatchIn(title) -> Quality.REMUX
         Regex("(?i)\\b(?:2160P|4K|UHD)\\b").containsMatchIn(title) -> Quality.UHD_2160
         Regex("(?i)\\b1080[PI]\\b").containsMatchIn(title) -> Quality.FHD_1080
         Regex("(?i)\\b720[PI]\\b").containsMatchIn(title) -> Quality.HD_720
@@ -112,12 +135,18 @@ internal object RutorParser {
         return if (shortYear <= 68) 2000 + shortYear else 1900 + shortYear
     }
 
-    private fun itemId(torrentUrl: String, magnet: String, rawTitle: String): String {
-        torrentIdRegex.find(torrentUrl)?.let { return "rutor-${it.groupValues[1]}" }
+    private fun itemId(detailsUrl: String, magnet: String, rawTitle: String): String {
+        torrentIdRegex.find(detailsUrl)?.let { return "rutor-${it.groupValues[1]}" }
+        sourceIdRegex.find(detailsUrl)?.let { return "rutor-${it.groupValues[1]}" }
         infoHashRegex.find(magnet)?.let { return "rutor-${it.groupValues[1].lowercase()}" }
-        return "rutor-${(rawTitle + magnet).hashCode().toUInt().toString(16)}"
+        return "rutor-${(rawTitle + detailsUrl).hashCode().toUInt().toString(16)}"
     }
 }
+
+internal data class ParsedRelease(
+    val detailsUrl: String,
+    val item: CatalogItem
+)
 
 internal data class NormalizedTitle(
     val title: String,

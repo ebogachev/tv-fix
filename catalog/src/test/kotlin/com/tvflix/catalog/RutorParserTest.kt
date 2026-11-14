@@ -5,31 +5,56 @@ import com.tvflix.shared.model.Quality
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class RutorParserTest {
     @Test
-    fun parsesReleaseRowsAndSkipsRowsWithoutMagnet() {
-        val items = RutorParser.parse(fixture("top-new.html"), ContentType.MOVIE)
+    fun parsesRealReleaseRows() {
+        val releases = RutorParser.parseReleases(fixture("top-new.html"), ContentType.MOVIE)
 
-        assertEquals(3, items.size)
-        val first = items.first()
-        assertEquals("rutor-100001", first.id)
-        assertEquals(ContentType.MOVIE, first.type)
-        assertEquals("Дюна: Часть вторая / Dune: Part Two", first.title)
-        assertEquals(2024, first.year)
-        assertEquals(Quality.FHD_1080, first.quality)
-        assertEquals(2_684_354_560, first.sizeBytes)
-        assertEquals(321, first.seeds)
+        assertEquals(24, releases.size)
+        val first = releases.first()
         assertEquals(
-            "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=Dune+2",
-            first.magnet
+            "https://rutor.org.in/filmi/94237-el-ser-querido-2026-rutor-1104469.html",
+            first.detailsUrl
         )
-        assertEquals(ContentType.SERIES, items[1].type)
-        assertEquals(Quality.REMUX, items[2].quality)
+        assertEquals("rutor-1104469", first.item.id)
+        assertEquals(ContentType.MOVIE, first.item.type)
+        assertEquals("Любовь моя / El ser querido", first.item.title)
+        assertEquals(2026, first.item.year)
+        assertEquals(Quality.FHD_1080, first.item.quality)
+        assertEquals(9_923_948_339, first.item.sizeBytes)
+        assertEquals(0, first.item.seeds)
+        assertTrue(first.item.magnet.isEmpty())
+        assertEquals(
+            ContentType.SERIES,
+            releases.single { it.item.title == "Матрёшки" }.item.type
+        )
     }
 
     @Test
-    fun normalizesTwentyReleaseTitles() {
+    fun findsTorrentDownloadOnRealDetailsPage() {
+        val details = fixture("details.html")
+
+        assertNull(RutorParser.magnetFromDetails(details))
+        assertEquals(
+            "https://rutor.org.in/index.php?do=download&id=90834",
+            RutorParser.torrentUrlFromDetails(details)
+        )
+    }
+
+    @Test
+    fun buildsMagnetFromBencodedInfoDictionary() {
+        val torrent = "d4:infod6:lengthi1e4:name4:testee".toByteArray()
+
+        assertEquals(
+            "magnet:?xt=urn:btih:26bbf26111e1f1f37def07e192b2597bdcc49f68",
+            TorrentMagnet.fromTorrent(torrent)
+        )
+    }
+
+    @Test
+    fun normalizesSyntheticAndRealReleaseTitles() {
         val titles = fixture("titles.txt").lines().filter { it.isNotBlank() }
         val expected = listOf(
             ExpectedTitle("Дюна: Часть вторая / Dune: Part Two", 2024, Quality.FHD_1080),
@@ -51,10 +76,20 @@ class RutorParserTest {
             ExpectedTitle("Dune Part Two", 2024, Quality.UHD_2160),
             ExpectedTitle("Плохие парни до конца / Bad Boys: Ride or Die", 2024, Quality.CAMRIP),
             ExpectedTitle("Гладиатор II / Gladiator II", 2024, Quality.CAMRIP),
-            ExpectedTitle("Тед Лассо / Ted Lasso", null, Quality.FHD_1080)
+            ExpectedTitle("Тед Лассо / Ted Lasso", null, Quality.FHD_1080),
+            ExpectedTitle("Любовь моя / El ser querido", 2026, Quality.FHD_1080),
+            ExpectedTitle("Декстер: Воскрешение / Dexter: Resurrection", 2026, Quality.UNKNOWN),
+            ExpectedTitle("Воскресенье, проклятое воскресенье / Sunday Bloody Sunday", 1971, Quality.REMUX),
+            ExpectedTitle("Матрёшки", 2026, Quality.FHD_1080),
+            ExpectedTitle("Властелин колец: Кольца власти / The Lord of the Rings: The Rings of Power", 2026, Quality.FHD_1080),
+            ExpectedTitle("Нападение на Рио Браво / Gunfight at Rio Bravo", 2023, Quality.UNKNOWN),
+            ExpectedTitle("Али Джи: Кто я? / Ali G: Who Iz I?", 2026, Quality.FHD_1080),
+            ExpectedTitle("Танк / Наземный корабль / Landship", 2026, Quality.UNKNOWN),
+            ExpectedTitle("Королева ринга / Queen of the Ring", 2024, Quality.FHD_1080),
+            ExpectedTitle("Одиссея / The Odyssey", 2026, Quality.CAMRIP)
         )
 
-        assertEquals(20, titles.size)
+        assertEquals(30, titles.size)
         assertEquals(expected.size, titles.size)
         titles.zip(expected).forEachIndexed { index, (raw, expectedTitle) ->
             val actual = RutorParser.normalize(raw)
@@ -71,6 +106,7 @@ class RutorParserTest {
         assertEquals(2_097_152, RutorParser.parseSize("2 MB"))
         assertEquals(3_221_225_472, RutorParser.parseSize("3 GiB"))
         assertEquals(1_099_511_627_776, RutorParser.parseSize("1 TB"))
+        assertEquals(9_923_948_339, RutorParser.parseSize("9.24 GB (9923948339 Bytes)"))
         assertNull(RutorParser.parseSize("unknown"))
     }
 
