@@ -46,6 +46,7 @@ fun TvFlixApp(
                 is AppScreen.Details -> DetailsScreen(
                     item = currentScreen.item,
                     playbackState = playbackState,
+                    onFileSelected = playbackViewModel::selectFile,
                     onWatch = {
                         playbackViewModel.watch(
                             item = currentScreen.item,

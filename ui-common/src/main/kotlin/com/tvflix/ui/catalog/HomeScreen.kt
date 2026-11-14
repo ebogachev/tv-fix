@@ -130,7 +130,9 @@ private fun CatalogPanel(
                 },
                 colors = androidx.compose.material3.ButtonDefaults.buttonColors(
                     containerColor = if (selected) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.surfaceVariant
+                    else MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = if (selected) MaterialTheme.colorScheme.onPrimary
+                    else MaterialTheme.colorScheme.onSurface
                 )
             ) {
                 Text(if (type == ContentType.MOVIE) "Фильмы" else "Сериалы")

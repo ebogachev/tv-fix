@@ -56,6 +56,13 @@ class RutorCatalogRepository(
             .map { withMagnet(it) }
     }
 
+    suspend fun resolveMagnet(item: CatalogItem): String? {
+        if (item.magnet.startsWith("magnet:")) return item.magnet
+        val torrentId = item.id.removePrefix("rutor-").toLongOrNull() ?: return null
+        val detailsUrl = "/torrent/$torrentId"
+        return withMagnet(ParsedRelease(detailsUrl, item)).magnet.takeIf { it.isNotBlank() }
+    }
+
     private suspend fun withMagnet(release: ParsedRelease): CatalogItem {
         if (release.item.magnet.startsWith("magnet:")) return release.item
         val details = page(relativeUrl(release.detailsUrl))

@@ -15,7 +15,8 @@ class DesktopDependencies(
     val catalogRepository: CatalogRepository,
     val engineRepository: EngineRepository,
     val player: Player,
-    val usesMockRepositories: Boolean
+    val usesMockRepositories: Boolean,
+    val cacheDir: File = File(System.getProperty("user.home"), ".cache/tv-flix").apply { mkdirs() }
 ) : AutoCloseable {
     override fun close() {
         // PlaybackViewModel owns the coroutine used to stop the engine.

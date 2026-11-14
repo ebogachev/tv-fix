@@ -7,15 +7,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import com.tvflix.catalog.RutorCatalogRepository
+import com.tvflix.engine.TorrServeEngineRepository
 import com.tvflix.ui.TvFlixApp
 import com.tvflix.ui.catalog.CatalogViewModel
+import com.tvflix.ui.player.NoopPreloadOpener
 import com.tvflix.ui.player.PlaybackViewModel
 import com.tvflix.ui.settings.SettingsViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
-import java.io.File
 
 fun main() = application {
     val dependencies = remember { DesktopDependencies.create() }
@@ -29,16 +31,25 @@ fun main() = application {
         PlaybackViewModel(
             engine = dependencies.engineRepository,
             player = dependencies.player,
+            preloadOpener = (dependencies.engineRepository as? TorrServeEngineRepository)
+                ?.let(::TorrServePreloadOpener)
+                ?: NoopPreloadOpener,
+            magnetResolver = { item ->
+                (dependencies.catalogRepository as? RutorCatalogRepository)?.resolveMagnet(item)
+            },
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         )
     }
-    val settingsViewModel = remember { SettingsViewModel(File(".").usableSpace) }
+    val settingsViewModel = remember { SettingsViewModel(dependencies.cacheDir.usableSpace) }
 
     DisposableEffect(Unit) {
         onDispose {
-            playbackViewModel.stop()
+            playbackViewModel.cancelPreload()
             catalogViewModel.close()
-            runBlocking { dependencies.engineRepository.stopServer() }
+            runBlocking {
+                dependencies.player.stop()
+                dependencies.engineRepository.stopServer()
+            }
             playbackViewModel.close()
             dependencies.close()
         }

@@ -5,6 +5,7 @@ import com.tvflix.shared.engine.EngineRepository
 import com.tvflix.shared.mock.MockEngineRepository
 import com.tvflix.shared.model.CacheSettings
 import com.tvflix.shared.model.CatalogItem
+import com.tvflix.shared.model.TorrentFile
 import com.tvflix.shared.player.Player
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -16,9 +17,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.util.concurrent.TimeoutException
 
 sealed interface PlaybackUiState {
     data object Idle : PlaybackUiState
+    data class SelectingFile(val title: String, val files: List<TorrentFile>) : PlaybackUiState
     data class Preloading(
         val title: String,
         val progress: Float,
@@ -27,6 +30,20 @@ sealed interface PlaybackUiState {
 
     data class Playing(val streamUrl: String, val title: String) : PlaybackUiState
     data class Error(val message: String) : PlaybackUiState
+}
+
+fun interface PreloadHandle {
+    fun close()
+}
+
+fun interface PreloadOpener {
+    suspend fun open(hash: String, fileIndex: Int): PreloadHandle
+}
+
+object NoopPreloadOpener : PreloadOpener {
+    override suspend fun open(hash: String, fileIndex: Int): PreloadHandle = object : PreloadHandle {
+        override fun close() = Unit
+    }
 }
 
 class MockPlayer : Player {
@@ -48,50 +65,113 @@ class MockPlayer : Player {
 class PlaybackViewModel(
     private val engine: EngineRepository = MockEngineRepository(),
     private val player: Player = MockPlayer(),
+    private val preloadOpener: PreloadOpener = NoopPreloadOpener,
+    private val magnetResolver: suspend (CatalogItem) -> String? = { null },
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 ) {
     private val mutableState = MutableStateFlow<PlaybackUiState>(PlaybackUiState.Idle)
     val state: StateFlow<PlaybackUiState> = mutableState.asStateFlow()
     private var playbackJob: Job? = null
+    private var pendingSelection: PendingSelection? = null
 
     fun watch(item: CatalogItem, settings: CacheSettings, freeDiskBytes: Long) {
         playbackJob?.cancel()
+        pendingSelection = null
         playbackJob = scope.launch {
             val initialCache = CachePolicy.resolve(settings, item.sizeBytes, freeDiskBytes)
             mutableState.value = PlaybackUiState.Preloading(item.title, 0f, initialCache)
             try {
+                val magnet = resolveMagnet(item)
                 engine.startServer()
-                val info = engine.add(item.magnet)
+                val info = engine.add(magnet)
                 engine.awaitMetadata(info.hash)
-                val file = info.files.firstOrNull() ?: engine.files(info.hash).first()
-                val cacheBytes = CachePolicy.resolve(settings, file.sizeBytes, freeDiskBytes)
-                engine.setCacheSizeBytes(cacheBytes)
-                mutableState.value = PlaybackUiState.Preloading(item.title, 0f, cacheBytes)
-                engine.preloadProgress(info.hash).collect { progress ->
-                    mutableState.value = PlaybackUiState.Preloading(
-                        title = item.title,
-                        progress = progress.coerceIn(0f, 1f),
-                        cacheBytes = cacheBytes
-                    )
+                val files = engine.files(info.hash)
+                val videoFiles = files.filter(::isVideoFile).ifEmpty { files }
+                if (videoFiles.isEmpty()) throw PlaybackException("В раздаче нет доступных файлов")
+                val pending = PendingSelection(item, magnet, info.hash, videoFiles, settings, freeDiskBytes)
+                if (videoFiles.size > 1) {
+                    pendingSelection = pending
+                    mutableState.value = PlaybackUiState.SelectingFile(item.title, videoFiles)
+                } else {
+                    preloadAndPlay(pending, videoFiles.single())
                 }
-                val streamUrl = engine.streamUrl(info.hash, file.index)
-                player.play(streamUrl, item.title)
-                mutableState.value = PlaybackUiState.Playing(streamUrl, item.title)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                mutableState.value = PlaybackUiState.Error(error.message ?: "Не удалось начать воспроизведение")
+                showError(error)
             }
         }
     }
 
+    fun selectFile(file: TorrentFile) {
+        val pending = pendingSelection ?: return
+        if (pending.files.none { it.index == file.index }) return
+        pendingSelection = null
+        playbackJob = scope.launch {
+            try {
+                preloadAndPlay(pending, file)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                showError(error)
+            }
+        }
+    }
+
+    private suspend fun preloadAndPlay(pending: PendingSelection, file: TorrentFile) {
+        val cacheBytes = CachePolicy.resolve(pending.settings, file.sizeBytes, pending.freeDiskBytes)
+        engine.setCacheSizeBytes(cacheBytes)
+        val info = engine.add(pending.magnet)
+        engine.awaitMetadata(info.hash)
+        mutableState.value = PlaybackUiState.Preloading(pending.item.title, 0f, cacheBytes)
+        val preloadHandle = preloadOpener.open(info.hash, file.index)
+        try {
+            engine.preloadProgress(info.hash).collect { progress ->
+                mutableState.value = PlaybackUiState.Preloading(
+                    title = pending.item.title,
+                    progress = progress.coerceIn(0f, 1f),
+                    cacheBytes = cacheBytes
+                )
+            }
+        } finally {
+            preloadHandle.close()
+        }
+        val streamUrl = engine.streamUrl(info.hash, file.index)
+        val title = if (pending.files.size > 1) {
+            "${pending.item.title} — ${file.name.substringAfterLast('/')}"
+        } else {
+            pending.item.title
+        }
+        player.play(streamUrl, title)
+        mutableState.value = PlaybackUiState.Playing(streamUrl, title)
+    }
+
+    private suspend fun resolveMagnet(item: CatalogItem): String {
+        if (item.magnet.isNotBlank()) return item.magnet
+        return magnetResolver(item)?.takeIf { it.isNotBlank() }
+            ?: throw PlaybackException("Не удалось получить magnet-ссылку раздачи")
+    }
+
+    private fun showError(error: Exception) {
+        pendingSelection = null
+        val message = when (error) {
+            is PlaybackException -> error.message
+            is TimeoutException -> "Тайм-аут получения метаданных. Проверьте раздачу и TorrServe"
+            is IllegalStateException -> error.message?.let { "Движок недоступен: $it" }
+            else -> error.message
+        } ?: "Не удалось начать воспроизведение"
+        mutableState.value = PlaybackUiState.Error(message)
+    }
+
     fun cancelPreload() {
         playbackJob?.cancel()
+        pendingSelection = null
         mutableState.value = PlaybackUiState.Idle
     }
 
     fun stop() {
         playbackJob?.cancel()
+        pendingSelection = null
         scope.launch {
             player.stop()
             mutableState.value = PlaybackUiState.Idle
@@ -100,5 +180,23 @@ class PlaybackViewModel(
 
     fun close() {
         scope.cancel()
+    }
+
+    private data class PendingSelection(
+        val item: CatalogItem,
+        val magnet: String,
+        val hash: String,
+        val files: List<TorrentFile>,
+        val settings: CacheSettings,
+        val freeDiskBytes: Long
+    )
+
+    private class PlaybackException(override val message: String) : IllegalStateException(message)
+
+    companion object {
+        private val videoExtensions = setOf("avi", "m2ts", "m4v", "mkv", "mov", "mp4", "mpg", "mpeg", "ts", "wmv")
+
+        private fun isVideoFile(file: TorrentFile): Boolean =
+            file.name.substringAfterLast('.', "").lowercase() in videoExtensions
     }
 }
