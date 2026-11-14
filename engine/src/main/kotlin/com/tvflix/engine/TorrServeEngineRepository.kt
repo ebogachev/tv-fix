@@ -21,18 +21,30 @@ class TorrServeEngineRepository internal constructor(
     private val serverBinaryPath: String?,
     private val pollIntervalMillis: Long = 1_000,
     private val metadataTimeoutMillis: Long = 60_000,
-    private val serverStartTimeoutMillis: Long = 30_000
+    private val serverStartTimeoutMillis: Long = 30_000,
+    private val serverLifecycle: EngineServerLifecycle? = null
 ) : EngineRepository {
     constructor(
         baseUrl: String = DEFAULT_BASE_URL,
-        serverBinaryPath: String? = defaultServerBinaryPath()
-    ) : this(HttpTorrServeApi(baseUrl), baseUrl, serverBinaryPath)
+        serverBinaryPath: String? = defaultServerBinaryPath(),
+        serverLifecycle: EngineServerLifecycle? = null
+    ) : this(
+        api = HttpTorrServeApi(baseUrl),
+        baseUrl = baseUrl,
+        serverBinaryPath = serverBinaryPath,
+        serverLifecycle = serverLifecycle
+    )
 
     @Volatile
     private var serverProcess: Process? = null
 
     override suspend fun startServer() = withContext(Dispatchers.IO) {
         if (isServerRunning()) return@withContext
+        serverLifecycle?.let { lifecycle ->
+            lifecycle.start()
+            awaitServer(process = null)
+            return@withContext
+        }
         val binaryPath = serverBinaryPath
             ?: throw IllegalStateException(
                 "TorrServe is not running; set tvflix.torrserver.binary or TVFLIX_TORRSERVER_BINARY"
@@ -62,6 +74,10 @@ class TorrServeEngineRepository internal constructor(
         try {
             api.shutdown()
         } catch (_: IOException) {
+        }
+        serverLifecycle?.let { lifecycle ->
+            lifecycle.stop()
+            return@withContext
         }
         val process = serverProcess ?: return@withContext
         if (!process.waitFor(5, TimeUnit.SECONDS)) {
@@ -130,10 +146,10 @@ class TorrServeEngineRepository internal constructor(
         false
     }
 
-    private fun awaitServer(process: Process) {
+    private fun awaitServer(process: Process?) {
         val startedAt = System.nanoTime()
         while (elapsedMillis(startedAt) < serverStartTimeoutMillis) {
-            if (!process.isAlive) {
+            if (process != null && !process.isAlive) {
                 throw IllegalStateException("TorrServe process exited with code ${process.exitValue()}")
             }
             if (isServerRunning()) return
