@@ -106,6 +106,7 @@ class RutorParserTest {
         assertEquals(2_097_152, RutorParser.parseSize("2 MB"))
         assertEquals(3_221_225_472, RutorParser.parseSize("3 GiB"))
         assertEquals(1_099_511_627_776, RutorParser.parseSize("1 TB"))
+        assertEquals(1_535_450_808, RutorParser.parseSize("1.43 Гб"))
         assertEquals(9_923_948_339, RutorParser.parseSize("9.24 GB (9923948339 Bytes)"))
         assertNull(RutorParser.parseSize("unknown"))
     }
@@ -121,6 +122,58 @@ class RutorParserTest {
     @Test
     fun parsesShortDateYearAsCurrentCentury() {
         assertEquals(2021, RutorParser.normalize("Тед Лассо [S01]", "12-Мар-21").year)
+    }
+
+    @Test
+    fun parsesAbsolutePostersFromCatalog() {
+        val releases = RutorParser.parseReleases(fixture("top-new.html"), ContentType.MOVIE)
+
+        assertEquals(
+            "https://rutor.org.in/uploads/posts/2026-10/film-1104469-0dd6e3f652840ed7-poster.webp",
+            releases.first().item.posterUrl
+        )
+    }
+
+    @Test
+    fun parsesDleSearchResult() {
+        val releases = RutorParser.parseReleases(fixture("search.html"), ContentType.MOVIE, inferType = true)
+
+        val release = releases.single()
+        assertEquals("https://rutor.org.in/filmi/94767-mobland-2025-rutor-1108681.html", release.detailsUrl)
+        assertEquals("Гангстерленд / MobLand", release.item.title)
+        assertEquals(ContentType.SERIES, release.item.type)
+        assertEquals(2026, release.item.year)
+        assertEquals(Quality.FHD_1080, release.item.quality)
+        assertEquals(
+            "https://rutor.org.in/uploads/posts/2026-11/nov07-auto1107-1259-1106694-6ab6f7b508915287-poster-331cfb650c7d.webp",
+            release.item.posterUrl
+        )
+    }
+
+    @Test
+    fun parsesPeerStatsByNewsId() {
+        val stats = RutorParser.parsePeerStats(fixture("peer-stats.json"))
+
+        assertEquals(20, stats.size)
+        assertEquals(670, stats["96435"])
+        assertEquals(28, stats["94237"])
+        assertEquals(21, stats["96477"])
+    }
+
+    @Test
+    fun parsesSecondCategoryPagesAndPagination() {
+        val moviesHtml = fixture("movies-page-2.html")
+        val movies = RutorParser.parseReleases(moviesHtml, ContentType.MOVIE)
+        val seriesHtml = fixture("series-page-2.html")
+        val series = RutorParser.parseReleases(seriesHtml, ContentType.SERIES)
+
+        assertEquals(24, movies.size)
+        assertEquals(19, movies.count { it.item.type == ContentType.MOVIE })
+        assertEquals(5, movies.count { it.item.type == ContentType.SERIES })
+        assertTrue(RutorParser.hasNextPage(moviesHtml))
+        assertEquals(24, series.size)
+        assertTrue(series.all { it.item.type == ContentType.SERIES })
+        assertTrue(RutorParser.hasNextPage(seriesHtml))
     }
 
     private data class ExpectedTitle(val title: String, val year: Int?, val quality: Quality)

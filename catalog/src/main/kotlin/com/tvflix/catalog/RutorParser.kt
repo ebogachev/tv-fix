@@ -7,11 +7,14 @@ import org.jsoup.Jsoup
 import kotlin.math.roundToLong
 
 internal object RutorParser {
+    private const val BASE_URL = "https://rutor.org.in"
     private val yearRegex = Regex("(?<!\\d)((?:19|20)\\d{2})(?!\\d)")
     private val parenthesizedYearRegex = Regex("\\([^)]*?((?:19|20)\\d{2})[^)]*?\\)")
     private val shortDateYearRegex = Regex("(?i)\\d{1,2}[-\\s][\\p{L}]{3,12}[-\\s](\\d{2})(?!\\d)")
     private val exactSizeRegex = Regex("(?i)\\((\\d+)\\s+Bytes\\)")
-    private val sizeRegex = Regex("(?i)(\\d+(?:[.,]\\d+)?)\\s*(B|KB|MB|GB|TB|KIB|MIB|GIB|TIB)\\b")
+    private val sizeRegex = Regex(
+        "(?iu)(\\d+(?:[.,]\\d+)?)\\s*(B|KB|MB|GB|TB|KIB|MIB|GIB|TIB|КБ|МБ|ГБ|ТБ)(?![\\p{L}\\d])"
+    )
     private val digitsRegex = Regex("\\d+")
     private val torrentIdRegex = Regex("/torrent/(\\d+)")
     private val sourceIdRegex = Regex("-rutor-(\\d+)\\.html(?:$|[?#])")
@@ -23,7 +26,11 @@ internal object RutorParser {
     private val dotsBetweenWordsRegex = Regex("(?<=[\\p{L}\\d])\\.(?=[\\p{L}\\d])")
     private val whitespaceRegex = Regex("\\s+")
     private val seriesRegex = Regex(
-        "(?i)(?:\\bS\\d{1,2}(?:E\\d{1,3})?\\b|\\bSEASON\\s+\\d+\\b|СЕЗОН\\s*\\d+|\\bСЕРИИ?\\b)"
+        "(?i)(?:\\bS\\d{1,2}(?:E\\d{1,3})?\\b|\\bSEASON\\s+\\d+\\b|СЕЗОН\\s*\\d+|" +
+            "\\bСЕРИИ?\\b|\\[\\d{1,2}[xх]\\d{1,3}(?:[-–—]\\d{1,3})?(?:\\s+из\\s+\\d+)?])"
+    )
+    private val peerStatsRegex = Regex(
+        "\"(\\d+)\"\\s*:\\s*\\{[^{}]*?\"seeders\"\\s*:\\s*(\\d+)"
     )
 
     fun parseReleases(
@@ -31,20 +38,23 @@ internal object RutorParser {
         defaultType: ContentType,
         inferType: Boolean = false
     ): List<ParsedRelease> {
-        val document = Jsoup.parse(html)
-        return document.select("tr.release-row, tr.gai, tr.tum").mapNotNull { row ->
+        val document = Jsoup.parse(html, BASE_URL)
+        return document.select("tr.release-row, tr.gai, tr.tum, article.search-result").mapNotNull { row ->
             val cells = row.select("td")
-            val titleLink = row.selectFirst(".dtitle a[href]")
+            val titleLink = row.selectFirst(".search-result-content h2 a[href]")
+                ?: row.selectFirst(".dtitle a[href]")
                 ?: row.selectFirst("a[href^=\"/torrent/\"], a[href*=\"/torrent/\"]")
                 ?: return@mapNotNull null
-            val detailsUrl = titleLink.attr("href")
+            val detailsUrl = titleLink.absUrl("href").ifBlank { titleLink.attr("href") }
             val magnet = row.selectFirst("a[href^=\"magnet:\"]")?.attr("href").orEmpty()
             val sizeText = row.selectFirst(".release-size")?.text() ?: cells.asSequence()
                 .map { it.text().replace('\u00a0', ' ') }
                 .firstOrNull { sizeRegex.containsMatchIn(it) }
                 ?: return@mapNotNull null
             val rawTitle = titleLink.text()
-            val date = row.selectFirst(".release-day")?.text() ?: cells.firstOrNull()?.text().orEmpty()
+            val date = row.selectFirst(".release-day")?.text()
+                ?: row.selectFirst(".search-result-meta span")?.text()
+                ?: cells.firstOrNull()?.text().orEmpty()
             val normalized = normalize(rawTitle, date)
             val seedText = row.selectFirst(".lead")?.text()
                 ?: row.selectFirst(".green")?.text()
@@ -57,6 +67,9 @@ internal object RutorParser {
                 inferType -> ContentType.MOVIE
                 else -> defaultType
             }
+            val posterUrl = row.selectFirst(".release-poster img.dftd5, .search-result-poster img")
+                ?.absUrl("src")
+                ?.takeIf { it.isNotBlank() }
             ParsedRelease(
                 detailsUrl = detailsUrl,
                 item = CatalogItem(
@@ -65,13 +78,24 @@ internal object RutorParser {
                     title = normalized.title,
                     year = normalized.year,
                     quality = normalized.quality,
-                    sizeBytes = parseSize(sizeText) ?: return@mapNotNull null,
+                    sizeBytes = parseSize(sizeText) ?: 0,
                     seeds = digitsRegex.find(seedText)?.value?.toIntOrNull() ?: 0,
-                    magnet = magnet
+                    magnet = magnet,
+                    posterUrl = posterUrl
                 )
             )
         }
     }
+
+    fun hasNextPage(html: String): Boolean {
+        val document = Jsoup.parse(html, BASE_URL)
+        val pagination = document.selectFirst(".pagination-next")
+        if (pagination != null) return pagination.selectFirst("a[href]") != null
+        return document.select("tr.release-row, tr.gai, tr.tum").size >= 24
+    }
+
+    fun parsePeerStats(json: String): Map<String, Int> = peerStatsRegex.findAll(json)
+        .associate { it.groupValues[1] to it.groupValues[2].toInt() }
 
     fun magnetFromDetails(html: String): String? =
         Jsoup.parse(html).selectFirst("a[href^=\"magnet:\"]")?.attr("href")
@@ -109,10 +133,10 @@ internal object RutorParser {
         val amount = match.groupValues[1].replace(',', '.').toDoubleOrNull() ?: return null
         val multiplier = when (match.groupValues[2].uppercase()) {
             "B" -> 1L
-            "KB", "KIB" -> 1024L
-            "MB", "MIB" -> 1024L * 1024
-            "GB", "GIB" -> 1024L * 1024 * 1024
-            "TB", "TIB" -> 1024L * 1024 * 1024 * 1024
+            "KB", "KIB", "КБ" -> 1024L
+            "MB", "MIB", "МБ" -> 1024L * 1024
+            "GB", "GIB", "ГБ" -> 1024L * 1024 * 1024
+            "TB", "TIB", "ТБ" -> 1024L * 1024 * 1024 * 1024
             else -> return null
         }
         return (amount * multiplier).roundToLong()
