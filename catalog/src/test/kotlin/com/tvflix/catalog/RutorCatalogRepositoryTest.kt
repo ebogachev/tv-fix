@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 
 class RutorCatalogRepositoryTest {
     @Test
-    fun loadsNewItemsByTypeAndReusesCachedTopPage() = runBlocking {
+    fun loadsEveryNewReleaseByKindWithoutResolvingTorrents() = runBlocking {
         val client = FakeClient(mapOf(RutorCatalogRepository.TOP_PATH to fixture("top-new.html")))
         val repository = RutorCatalogRepository(client)
 
@@ -17,11 +17,14 @@ class RutorCatalogRepositoryTest {
         val series = repository.items(ContentType.SERIES, CatalogFilter.New)
 
         assertEquals(23, movies.size)
+        assertEquals(23, movies.map { it.id }.distinct().size)
         assertEquals("Любовь моя / El ser querido", movies.first().title)
-        assertEquals(TEST_MAGNET, movies.first().magnet)
+        assertTrue(movies.all { it.seeds == 0 })
         assertEquals(listOf("Матрёшки"), series.map { it.title })
-        assertEquals(1, client.pageRequests.count { it == RutorCatalogRepository.TOP_PATH })
-        assertEquals(1, client.byteRequests.size)
+        assertEquals(24, movies.size + series.size)
+        assertEquals(listOf(RutorCatalogRepository.TOP_PATH), client.pageRequests)
+        assertTrue(client.byteRequests.isEmpty())
+        assertTrue(movies.all { it.magnet.isEmpty() })
     }
 
     @Test
@@ -36,7 +39,8 @@ class RutorCatalogRepositoryTest {
             items.map { it.title }
         )
         assertTrue(items.all { it.type == ContentType.MOVIE && it.year == 2023 })
-        assertEquals(1, client.pageRequests.count { it == RutorCatalogRepository.MOVIES_PATH })
+        assertEquals(listOf(RutorCatalogRepository.MOVIES_PATH), client.pageRequests)
+        assertTrue(client.byteRequests.isEmpty())
     }
 
     @Test
@@ -59,7 +63,7 @@ class RutorCatalogRepositoryTest {
     }
 
     @Test
-    fun searchesRealResultsAndBuildsMagnet() = runBlocking {
+    fun searchesRealResultsWithoutResolvingTorrents() = runBlocking {
         val client = FakeClient { url ->
             when {
                 url.startsWith(RutorCatalogRepository.SEARCH_PATH) -> fixture("series-year.html")
@@ -76,8 +80,25 @@ class RutorCatalogRepositoryTest {
             items.map { it.title }
         )
         assertEquals(ContentType.SERIES, items.single().type)
-        assertEquals(TEST_MAGNET, items.single().magnet)
-        assertTrue(client.pageRequests.first().endsWith("The%20Rings%20of%20Power"))
+        assertTrue(items.single().magnet.isEmpty())
+        assertTrue(client.pageRequests.single().endsWith("The%20Rings%20of%20Power"))
+        assertTrue(client.byteRequests.isEmpty())
+    }
+
+    @Test
+    fun resolvesMagnetUsingOriginalDetailsUrl() = runBlocking {
+        val client = FakeClient(mapOf(RutorCatalogRepository.TOP_PATH to fixture("top-new.html")))
+        val repository = RutorCatalogRepository(client)
+        val item = repository.items(ContentType.SERIES, CatalogFilter.New).single()
+
+        val magnet = repository.resolveMagnet(item)
+
+        assertEquals(TEST_MAGNET, magnet)
+        assertEquals(
+            "/filmi/96477-matreshki-2026-rutor-1114249.html",
+            client.pageRequests.last()
+        )
+        assertEquals(listOf("/index.php?do=download&id=90834"), client.byteRequests)
     }
 
     @Test

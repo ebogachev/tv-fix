@@ -15,6 +15,7 @@ class RutorCatalogRepository(
 ) : CatalogRepository {
     private val pageCache = ConcurrentHashMap<String, CachedPage>()
     private val bytesCache = ConcurrentHashMap<String, CachedBytes>()
+    private val detailsUrls = ConcurrentHashMap<String, String>()
 
     init {
         require(cacheTtlMillis > 0) { "Cache TTL must be positive" }
@@ -25,12 +26,13 @@ class RutorCatalogRepository(
             CatalogFilter.New -> TOP_PATH
             is CatalogFilter.Year -> categoryPath(type)
         }
-        return RutorParser.parseReleases(page(path), type, inferType = filter == CatalogFilter.New)
+        val releases = RutorParser.parseReleases(page(path), type, inferType = filter == CatalogFilter.New)
             .filter { release ->
                 release.item.type == type &&
                     (filter !is CatalogFilter.Year || release.item.year == filter.year)
             }
-            .map { withMagnet(it) }
+        rememberDetailsUrls(releases)
+        return releases.map { it.item }
     }
 
     override suspend fun years(type: ContentType): List<Int> =
@@ -44,7 +46,7 @@ class RutorCatalogRepository(
         val trimmedQuery = query.trim()
         if (trimmedQuery.isEmpty()) return emptyList()
         val encodedQuery = URLEncoder.encode(trimmedQuery, Charsets.UTF_8.name()).replace("+", "%20")
-        return RutorParser.parseReleases(
+        val releases = RutorParser.parseReleases(
             page("$SEARCH_PATH$encodedQuery"),
             type ?: ContentType.MOVIE,
             inferType = type == null
@@ -53,14 +55,18 @@ class RutorCatalogRepository(
                 (type == null || release.item.type == type) &&
                     release.item.title.contains(trimmedQuery, ignoreCase = true)
             }
-            .map { withMagnet(it) }
+        rememberDetailsUrls(releases)
+        return releases.map { it.item }
     }
 
     suspend fun resolveMagnet(item: CatalogItem): String? {
         if (item.magnet.startsWith("magnet:")) return item.magnet
-        val torrentId = item.id.removePrefix("rutor-").toLongOrNull() ?: return null
-        val detailsUrl = "/torrent/$torrentId"
+        val detailsUrl = detailsUrls[item.id] ?: return null
         return withMagnet(ParsedRelease(detailsUrl, item)).magnet.takeIf { it.isNotBlank() }
+    }
+
+    private fun rememberDetailsUrls(releases: List<ParsedRelease>) {
+        releases.forEach { detailsUrls[it.item.id] = it.detailsUrl }
     }
 
     private suspend fun withMagnet(release: ParsedRelease): CatalogItem {
