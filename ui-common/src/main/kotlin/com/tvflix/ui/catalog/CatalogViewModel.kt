@@ -5,6 +5,7 @@ import com.tvflix.shared.mock.MockCatalogRepository
 import com.tvflix.shared.model.CatalogFilter
 import com.tvflix.shared.model.CatalogItem
 import com.tvflix.shared.model.ContentType
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -20,7 +21,10 @@ data class CatalogUiState(
     val filter: CatalogFilter = CatalogFilter.New,
     val years: List<Int> = emptyList(),
     val items: List<CatalogItem> = emptyList(),
+    val page: Int = 0,
+    val hasNext: Boolean = true,
     val isLoading: Boolean = true,
+    val isLoadingMore: Boolean = false,
     val error: String? = null,
     val focusedIndex: Int = 0
 )
@@ -51,6 +55,7 @@ class CatalogViewModel(
     private val mutableState = MutableStateFlow(CatalogUiState())
     val state: StateFlow<CatalogUiState> = mutableState.asStateFlow()
     private var loadJob: Job? = null
+    private var generation = 0
 
     init {
         reload()
@@ -58,17 +63,13 @@ class CatalogViewModel(
 
     fun selectContentType(type: ContentType) {
         if (type == state.value.contentType) return
-        mutableState.value = state.value.copy(
-            contentType = type,
-            filter = CatalogFilter.New,
-            focusedIndex = 0
-        )
+        mutableState.value = state.value.copy(contentType = type, filter = CatalogFilter.New)
         reload()
     }
 
     fun selectFilter(filter: CatalogFilter) {
         if (filter == state.value.filter) return
-        mutableState.value = state.value.copy(filter = filter, focusedIndex = 0)
+        mutableState.value = state.value.copy(filter = filter)
         reload()
     }
 
@@ -79,24 +80,76 @@ class CatalogViewModel(
         )
     }
 
+    fun loadNextPage() {
+        val current = state.value
+        if (current.isLoading || current.isLoadingMore || !current.hasNext || current.items.isEmpty()) return
+
+        val requestGeneration = generation
+        val contentType = current.contentType
+        val filter = current.filter
+        val nextPage = current.page + 1
+        mutableState.value = current.copy(isLoadingMore = true, error = null)
+        loadJob = scope.launch {
+            try {
+                val result = repository.itemsPage(contentType, filter, nextPage)
+                val enrichedItems = repository.enrichPeers(result.items)
+                if (requestGeneration != generation) return@launch
+                val items = (state.value.items + enrichedItems).distinctBy { it.id }
+                mutableState.value = state.value.copy(
+                    items = items,
+                    page = result.page,
+                    hasNext = result.hasNext,
+                    isLoadingMore = false,
+                    focusedIndex = state.value.focusedIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0))
+                )
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                if (requestGeneration != generation) return@launch
+                mutableState.value = state.value.copy(
+                    isLoadingMore = false,
+                    error = error.message ?: "Не удалось загрузить следующую страницу"
+                )
+            }
+        }
+    }
+
     fun reload() {
         loadJob?.cancel()
+        generation++
+        val requestGeneration = generation
         val contentType = state.value.contentType
         val filter = state.value.filter
+        mutableState.value = state.value.copy(
+            items = emptyList(),
+            page = 0,
+            hasNext = true,
+            isLoading = true,
+            isLoadingMore = false,
+            error = null,
+            focusedIndex = 0
+        )
         loadJob = scope.launch {
-            mutableState.value = state.value.copy(isLoading = true, error = null)
             try {
                 val years = repository.years(contentType).sortedDescending()
-                val items = repository.items(contentType, filter)
+                val result = repository.itemsPage(contentType, filter, 1)
+                val items = repository.enrichPeers(result.items).distinctBy { it.id }
+                if (requestGeneration != generation) return@launch
                 mutableState.value = state.value.copy(
                     years = years,
                     items = items,
+                    page = result.page,
+                    hasNext = result.hasNext,
                     isLoading = false,
-                    focusedIndex = state.value.focusedIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0))
+                    focusedIndex = 0
                 )
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
+                if (requestGeneration != generation) return@launch
                 mutableState.value = state.value.copy(
                     isLoading = false,
+                    isLoadingMore = false,
                     error = error.message ?: "Не удалось загрузить каталог"
                 )
             }
@@ -104,6 +157,8 @@ class CatalogViewModel(
     }
 
     fun close() {
+        generation++
+        loadJob?.cancel()
         scope.cancel()
     }
 }

@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 sealed interface AppScreen {
     data object Home : AppScreen
+    data object Search : AppScreen
     data class Details(val item: CatalogItem) : AppScreen
     data object Settings : AppScreen
 }
@@ -22,6 +23,10 @@ class AppNavigationViewModel {
 
     fun openDetails(item: CatalogItem) {
         navigate(AppScreen.Details(item))
+    }
+
+    fun openSearch() {
+        if (screen.value != AppScreen.Search) navigate(AppScreen.Search)
     }
 
     fun openSettings() {

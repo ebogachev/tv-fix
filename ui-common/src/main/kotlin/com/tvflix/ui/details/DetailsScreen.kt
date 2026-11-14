@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
@@ -20,12 +19,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 import com.tvflix.shared.model.CatalogItem
 import com.tvflix.shared.model.Quality
 import com.tvflix.shared.model.TorrentFile
+import com.tvflix.ui.input.tvActivate
+import com.tvflix.ui.input.tvBack
 import com.tvflix.ui.player.PlaybackUiState
 import java.util.Locale
 
@@ -39,11 +44,22 @@ fun DetailsScreen(
     onBack: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
-    Column(modifier = Modifier.fillMaxSize().padding(40.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    val backFocus = remember { FocusRequester() }
+    LaunchedEffect(item.id) { backFocus.requestFocus() }
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(40.dp).tvBack(onBack),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("← Назад") }
+            TextButton(
+                onClick = onBack,
+                modifier = Modifier.focusRequester(backFocus).tvActivate(onBack)
+            ) { Text("← Назад") }
             Spacer(Modifier.weight(1f))
-            TextButton(onClick = onOpenSettings) { Text("Настройки") }
+            TextButton(onClick = onOpenSettings, modifier = Modifier.tvActivate(onOpenSettings)) {
+                Text("Настройки")
+            }
         }
         Text(item.title, style = MaterialTheme.typography.headlineLarge)
         Text(
@@ -55,7 +71,11 @@ fun DetailsScreen(
         Text("Сиды: ${item.seeds}", style = MaterialTheme.typography.titleMedium)
         Text("Размер: ${formatBytes(item.sizeBytes)}", style = MaterialTheme.typography.titleMedium)
         Text("Качество: ${qualityLabel(item.quality)}", style = MaterialTheme.typography.titleMedium)
-        Button(onClick = onWatch, enabled = playbackState !is PlaybackUiState.Preloading) {
+        Button(
+            onClick = onWatch,
+            enabled = playbackState !is PlaybackUiState.Preloading,
+            modifier = Modifier.tvActivate(onWatch)
+        ) {
             Text("Смотреть")
         }
         if (playbackState is PlaybackUiState.Playing) {
@@ -88,7 +108,10 @@ fun SeriesPickerDialog(
                 modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp)
             ) {
                 items(state.files, key = { it.index }) { file ->
-                    TextButton(onClick = { onFileSelected(file) }, modifier = Modifier.fillMaxWidth()) {
+                    TextButton(
+                        onClick = { onFileSelected(file) },
+                        modifier = Modifier.fillMaxWidth().tvActivate { onFileSelected(file) }
+                    ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             Text(file.name.substringAfterLast('/'))
                             Text(
@@ -103,7 +126,7 @@ fun SeriesPickerDialog(
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onCancel) { Text("Отмена") }
+            TextButton(onClick = onCancel, modifier = Modifier.tvActivate(onCancel)) { Text("Отмена") }
         }
     )
 }
@@ -129,7 +152,7 @@ fun CacheLoadingDialog(state: PlaybackUiState.Preloading, onCancel: () -> Unit) 
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onCancel) { Text("Отмена") }
+            TextButton(onClick = onCancel, modifier = Modifier.tvActivate(onCancel)) { Text("Отмена") }
         }
     )
 }

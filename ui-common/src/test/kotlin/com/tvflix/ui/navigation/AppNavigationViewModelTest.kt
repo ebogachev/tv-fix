@@ -40,4 +40,18 @@ class AppNavigationViewModelTest {
         assertEquals(AppScreen.Home, viewModel.screen.value)
         assertFalse(viewModel.back())
     }
+
+    @Test
+    fun `search result details return to search and then home`() {
+        val viewModel = AppNavigationViewModel()
+        viewModel.openSearch()
+        assertEquals(AppScreen.Search, viewModel.screen.value)
+
+        viewModel.openDetails(item)
+        assertEquals(AppScreen.Details(item), viewModel.screen.value)
+        assertTrue(viewModel.back())
+        assertEquals(AppScreen.Search, viewModel.screen.value)
+        assertTrue(viewModel.back())
+        assertEquals(AppScreen.Home, viewModel.screen.value)
+    }
 }

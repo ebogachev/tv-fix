@@ -14,19 +14,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,14 +48,19 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import com.tvflix.shared.model.CatalogFilter
+import com.tvflix.shared.model.CatalogGenre
 import com.tvflix.shared.model.CatalogItem
 import com.tvflix.shared.model.ContentType
+import com.tvflix.ui.input.tvActivate
 
 private const val GRID_COLUMNS = 4
+private const val PREFETCH_ITEM_COUNT = 4
 
 @Composable
 fun HomeScreen(
@@ -61,7 +68,9 @@ fun HomeScreen(
     onContentTypeSelected: (ContentType) -> Unit,
     onFilterSelected: (CatalogFilter) -> Unit,
     onMoveFocus: (GridDirection) -> Unit,
+    onLoadNextPage: () -> Unit,
     onItemSelected: (CatalogItem) -> Unit,
+    onOpenSearch: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
     val categoryFocus = remember { FocusRequester() }
@@ -72,8 +81,9 @@ fun HomeScreen(
             state = state,
             onContentTypeSelected = onContentTypeSelected,
             onFilterSelected = onFilterSelected,
+            onOpenSearch = onOpenSearch,
             onOpenSettings = onOpenSettings,
-            modifier = Modifier.width(240.dp).fillMaxHeight(),
+            modifier = Modifier.width(260.dp).fillMaxHeight(),
             categoryFocus = categoryFocus,
             onLeaveToGrid = {
                 requesters.getOrNull(state.focusedIndex)?.requestFocus()
@@ -83,16 +93,20 @@ fun HomeScreen(
         Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
             when {
                 state.isLoading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-                state.error != null -> Text(
+                state.error != null && state.items.isEmpty() -> Text(
                     text = state.error,
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.align(Alignment.Center)
                 )
                 state.items.isEmpty() -> Text("Ничего не найдено", modifier = Modifier.align(Alignment.Center))
                 else -> PosterGrid(
-                    state = state,
+                    items = state.items,
+                    focusedIndex = state.focusedIndex,
+                    isLoadingMore = state.isLoadingMore,
+                    error = state.error,
                     requesters = requesters,
                     onMoveFocus = onMoveFocus,
+                    onLoadNext = onLoadNextPage,
                     onItemSelected = onItemSelected,
                     onFocusFilters = { categoryFocus.requestFocus() }
                 )
@@ -106,85 +120,154 @@ private fun CatalogPanel(
     state: CatalogUiState,
     onContentTypeSelected: (ContentType) -> Unit,
     onFilterSelected: (CatalogFilter) -> Unit,
+    onOpenSearch: () -> Unit,
     onOpenSettings: () -> Unit,
     onLeaveToGrid: () -> Unit,
     categoryFocus: FocusRequester,
     modifier: Modifier = Modifier
 ) {
-    var filtersExpanded by remember { mutableStateOf(false) }
+    var expandedType by remember { mutableStateOf(state.contentType) }
+    var genresExpanded by remember { mutableStateOf(false) }
+    var yearsExpanded by remember { mutableStateOf(false) }
 
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(
+        modifier = modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
         Text("TV-Flix", style = MaterialTheme.typography.headlineMedium, color = Color.White)
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(4.dp))
         ContentType.entries.forEach { type ->
-            val selected = state.contentType == type
-            Button(
-                onClick = { onContentTypeSelected(type) },
-                modifier = Modifier.fillMaxWidth().then(
-                    if (type == ContentType.MOVIE) Modifier.focusRequester(categoryFocus) else Modifier
-                ).onKeyEvent { event ->
-                    if (event.type == KeyEventType.KeyUp && event.key == Key.DirectionRight) {
-                        onLeaveToGrid()
-                        true
-                    } else false
+            PanelButton(
+                text = if (type == ContentType.MOVIE) "Фильмы" else "Сериалы",
+                selected = state.contentType == type,
+                onClick = {
+                    expandedType = type
+                    onContentTypeSelected(type)
                 },
-                colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                    containerColor = if (selected) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.surfaceVariant,
-                    contentColor = if (selected) MaterialTheme.colorScheme.onPrimary
-                    else MaterialTheme.colorScheme.onSurface
+                onLeaveToGrid = onLeaveToGrid,
+                modifier = if (type == ContentType.MOVIE) Modifier.focusRequester(categoryFocus) else Modifier
+            )
+            if (expandedType == type) {
+                PanelButton(
+                    text = "Новинки",
+                    selected = state.filter == CatalogFilter.New,
+                    onClick = { onFilterSelected(CatalogFilter.New) },
+                    onLeaveToGrid = onLeaveToGrid,
+                    indent = 12.dp
                 )
-            ) {
-                Text(if (type == ContentType.MOVIE) "Фильмы" else "Сериалы")
-            }
-        }
-        Text("Раздел", style = MaterialTheme.typography.labelLarge, color = Color.LightGray)
-        Box {
-            OutlinedButton(onClick = { filtersExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    when (val filter = state.filter) {
-                        CatalogFilter.New -> "Новинки"
-                        is CatalogFilter.Year -> filter.year.toString()
-                    }
-                )
-            }
-            DropdownMenu(expanded = filtersExpanded, onDismissRequest = { filtersExpanded = false }) {
-                DropdownMenuItem(
-                    text = { Text("Новинки") },
+                PanelButton(
+                    text = if (genresExpanded) "Жанры ▾" else "Жанры ▸",
+                    selected = state.filter is CatalogFilter.Genre,
                     onClick = {
-                        onFilterSelected(CatalogFilter.New)
-                        filtersExpanded = false
-                    }
+                        genresExpanded = !genresExpanded
+                        yearsExpanded = false
+                    },
+                    onLeaveToGrid = onLeaveToGrid,
+                    indent = 12.dp
                 )
-                state.years.forEach { year ->
-                    DropdownMenuItem(
-                        text = { Text(year.toString()) },
-                        onClick = {
-                            onFilterSelected(CatalogFilter.Year(year))
-                            filtersExpanded = false
-                        }
-                    )
+                if (genresExpanded) {
+                    CatalogGenre.entries.forEach { genre ->
+                        PanelButton(
+                            text = genre.displayName,
+                            selected = state.filter == CatalogFilter.Genre(genre.slug),
+                            onClick = {
+                                onFilterSelected(CatalogFilter.Genre(genre.slug))
+                                genresExpanded = false
+                            },
+                            onLeaveToGrid = onLeaveToGrid,
+                            indent = 28.dp
+                        )
+                    }
+                }
+                PanelButton(
+                    text = if (yearsExpanded) "Годы ▾" else "Годы ▸",
+                    selected = state.filter is CatalogFilter.Year,
+                    onClick = {
+                        yearsExpanded = !yearsExpanded
+                        genresExpanded = false
+                    },
+                    onLeaveToGrid = onLeaveToGrid,
+                    indent = 12.dp
+                )
+                if (yearsExpanded) {
+                    state.years.forEach { year ->
+                        PanelButton(
+                            text = year.toString(),
+                            selected = state.filter == CatalogFilter.Year(year),
+                            onClick = {
+                                onFilterSelected(CatalogFilter.Year(year))
+                                yearsExpanded = false
+                            },
+                            onLeaveToGrid = onLeaveToGrid,
+                            indent = 28.dp
+                        )
+                    }
                 }
             }
         }
-        Spacer(Modifier.weight(1f))
-        TextButton(onClick = onOpenSettings, modifier = Modifier.fillMaxWidth()) {
-            Text("Настройки")
-        }
+        Spacer(Modifier.height(8.dp))
+        PanelButton(
+            text = "Поиск",
+            selected = false,
+            onClick = onOpenSearch,
+            onLeaveToGrid = onLeaveToGrid
+        )
+        PanelButton(
+            text = "Настройки",
+            selected = false,
+            onClick = onOpenSettings,
+            onLeaveToGrid = onLeaveToGrid
+        )
     }
 }
 
 @Composable
-private fun PosterGrid(
-    state: CatalogUiState,
+private fun PanelButton(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    onLeaveToGrid: () -> Unit,
+    modifier: Modifier = Modifier,
+    indent: androidx.compose.ui.unit.Dp = 0.dp
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth().padding(start = indent)
+            .onKeyEvent { event ->
+                if (event.type == KeyEventType.KeyUp && event.key == Key.DirectionRight) {
+                    onLeaveToGrid()
+                    true
+                } else {
+                    false
+                }
+            }
+            .tvActivate(onClick),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (selected) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = if (selected) MaterialTheme.colorScheme.onPrimary
+            else MaterialTheme.colorScheme.onSurface
+        ),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+    ) {
+        Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+internal fun PosterGrid(
+    items: List<CatalogItem>,
+    focusedIndex: Int,
+    isLoadingMore: Boolean,
+    error: String?,
     requesters: List<FocusRequester>,
     onMoveFocus: (GridDirection) -> Unit,
+    onLoadNext: () -> Unit,
     onItemSelected: (CatalogItem) -> Unit,
     onFocusFilters: () -> Unit
 ) {
-
-    LaunchedEffect(state.focusedIndex, state.items) {
-        requesters.getOrNull(state.focusedIndex)?.requestFocus()
+    LaunchedEffect(focusedIndex, items) {
+        requesters.getOrNull(focusedIndex)?.requestFocus()
     }
 
     LazyVerticalGrid(
@@ -194,13 +277,19 @@ private fun PosterGrid(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxSize()
     ) {
-        itemsIndexed(state.items, key = { _, item -> item.id }) { index, item ->
+        itemsIndexed(items, key = { _, item -> item.id }) { index, item ->
             var focused by remember(item.id) { mutableStateOf(false) }
+            if (index >= items.size - PREFETCH_ITEM_COUNT) {
+                LaunchedEffect(item.id) { onLoadNext() }
+            }
             Card(
                 onClick = { onItemSelected(item) },
-                modifier = Modifier.height(250.dp).fillMaxWidth()
+                modifier = Modifier.height(290.dp).fillMaxWidth()
                     .focusRequester(requesters[index])
-                    .onFocusChanged { focused = it.isFocused }
+                    .onFocusChanged {
+                        focused = it.isFocused
+                        if (it.isFocused && index >= items.size - PREFETCH_ITEM_COUNT) onLoadNext()
+                    }
                     .onKeyEvent { event ->
                         if (event.type != KeyEventType.KeyUp) return@onKeyEvent false
                         when (event.key) {
@@ -224,6 +313,7 @@ private fun PosterGrid(
                             else -> false
                         }
                     }
+                    .tvActivate { onItemSelected(item) }
                     .border(
                         width = if (focused) 3.dp else 0.dp,
                         color = if (focused) Color(0xFF66BBFF) else Color.Transparent,
@@ -247,14 +337,42 @@ private fun PosterGrid(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(12.dp)
                     )
+                    if (item.posterUrl != null) {
+                        AsyncImage(
+                            model = item.posterUrl,
+                            contentDescription = item.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
                 }
-                Column(modifier = Modifier.padding(12.dp)) {
+                Column(modifier = Modifier.padding(10.dp)) {
+                    Text(
+                        item.title,
+                        color = Color.White,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                     Text(
                         item.year?.toString() ?: "Год неизвестен",
                         color = Color.LightGray,
-                        style = MaterialTheme.typography.bodyMedium
+                        style = MaterialTheme.typography.bodySmall
                     )
                     Text("Сиды: ${item.seeds}", color = Color(0xFF8DD68C))
+                }
+            }
+        }
+        if (isLoadingMore || error != null) {
+            item(span = { GridItemSpan(GRID_COLUMNS) }) {
+                Box(modifier = Modifier.fillMaxWidth().height(64.dp), contentAlignment = Alignment.Center) {
+                    if (isLoadingMore) {
+                        CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                    } else {
+                        TextButton(onClick = onLoadNext, modifier = Modifier.tvActivate(onLoadNext)) {
+                            Text(error ?: "Повторить", color = MaterialTheme.colorScheme.error)
+                        }
+                    }
                 }
             }
         }

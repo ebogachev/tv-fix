@@ -1,5 +1,6 @@
 package com.tvflix.ui
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
@@ -8,24 +9,27 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.fillMaxSize
 import com.tvflix.ui.catalog.CatalogViewModel
 import com.tvflix.ui.catalog.HomeScreen
 import com.tvflix.ui.details.DetailsScreen
 import com.tvflix.ui.navigation.AppNavigationViewModel
 import com.tvflix.ui.navigation.AppScreen
 import com.tvflix.ui.player.PlaybackViewModel
+import com.tvflix.ui.search.SearchScreen
+import com.tvflix.ui.search.SearchViewModel
 import com.tvflix.ui.settings.SettingsScreen
 import com.tvflix.ui.settings.SettingsViewModel
 
 @Composable
 fun TvFlixApp(
     catalogViewModel: CatalogViewModel = remember { CatalogViewModel() },
+    searchViewModel: SearchViewModel = remember { SearchViewModel() },
     navigationViewModel: AppNavigationViewModel = remember { AppNavigationViewModel() },
     playbackViewModel: PlaybackViewModel = remember { PlaybackViewModel() },
     settingsViewModel: SettingsViewModel = remember { SettingsViewModel() }
 ) {
     val catalogState by catalogViewModel.state.collectAsState()
+    val searchState by searchViewModel.state.collectAsState()
     val screen by navigationViewModel.screen.collectAsState()
     val playbackState by playbackViewModel.state.collectAsState()
     val settingsState by settingsViewModel.state.collectAsState()
@@ -40,8 +44,18 @@ fun TvFlixApp(
                     onContentTypeSelected = catalogViewModel::selectContentType,
                     onFilterSelected = catalogViewModel::selectFilter,
                     onMoveFocus = catalogViewModel::moveFocus,
+                    onLoadNextPage = catalogViewModel::loadNextPage,
                     onItemSelected = navigationViewModel::openDetails,
+                    onOpenSearch = navigationViewModel::openSearch,
                     onOpenSettings = navigationViewModel::openSettings
+                )
+                AppScreen.Search -> SearchScreen(
+                    state = searchState,
+                    onQueryChanged = searchViewModel::updateQuery,
+                    onSearch = searchViewModel::search,
+                    onMoveFocus = searchViewModel::moveFocus,
+                    onItemSelected = navigationViewModel::openDetails,
+                    onBack = navigationViewModel::back
                 )
                 is AppScreen.Details -> DetailsScreen(
                     item = currentScreen.item,
