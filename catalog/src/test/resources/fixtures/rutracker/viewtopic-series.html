@@ -1,0 +1,1559 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+
+<meta charset="Windows-1251">
+<meta name="robots" content="nofollow">
+	<link rel="canonical" href="https://rutracker.org/forum/viewtopic.php?t=6812335">
+
+<title>How to torrent safely with Amnezia VPN :: RuTracker.org</title>
+
+<link rel="shortcut icon" href="/favicon.ico" type="image/x-icon">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="manifest" href="/manifest.json">
+<link rel="mask-icon" href="/safari-pinned-tab.svg" color="#5bbad5">
+<meta name="msapplication-TileColor" content="#2b5797">
+<meta name="msapplication-TileImage" content="/mstile-144x144.png">
+<meta name="theme-color" content="#ffffff">
+
+<link rel="search" type="application/opensearchdescription+xml" title="Поиск на rutracker.org" href="https://static.rutracker.cc/opensearch.xml">
+<script>
+window.BB = {
+	mainDomain: 'rutracker.org',
+	cur_domain: location.hostname.replace(/.*?(([a-z0-9-]+\.){1,2}[a-z0-9-]+)$/, '$1'),
+	form_token: '5918ea16e3f8504d6535d08f55d22dc2',
+	opt_js: {"only_new":0,"h_flag":0,"h_av":0,"h_rnk_i":0,"h_post_i":0,"h_smile":0,"h_sig":0,"sp_op":0,"tr_tm":0,"h_cat":"","h_tsp":0,"h_ta":0},
+
+	IS_GUEST: !!'',
+	IMG_URL: 'https://static.rutracker.cc/templates/v1/images',
+	SMILES_URL: 'https://static.rutracker.cc/smiles',
+	catId: 36,
+	FORUM_ID: 1649,
+	parentForumId: 0,
+		COOKIE_MARK: 'bb_mark_read',
+	};
+BB.cookie_defaults = {
+	domain: '.' + BB.cur_domain,
+	path: "/forum/",
+};
+</script>
+<link href="https://static.rutracker.cc/templates/v1/min/fdf3950198e99ab3584add652dceac26.all.min.css" rel="stylesheet">
+<script src="https://static.rutracker.cc/templates/v1/min/4e695e8ea9cf5a1dcc7aed231b887c51.lib.min.js"></script>
+<script src="https://static.rutracker.cc/templates/v1/min/e0cee5d0f2c39a24f6b4233f4c6e85f8.bb.min.js"></script>
+
+
+
+<style>
+.invisible-el {
+	/* @include element-invisible(); */
+	clip: rect(1px, 1px, 1px, 1px);
+	height: 1px;
+	overflow: hidden;
+	position: absolute !important;
+	width: 1px;
+}
+.hidden, .menu-sub, #ajax-loading, #ajax-error, var.ajax-params, #modal-blocker, .q-post {
+	display: none;
+}
+/**/
+#logo {
+	min-height: auto;
+}
+/**/
+/* temp */
+/* temp end */
+</style>
+
+<noscript>
+	<style>
+	.sp-body {
+		display: block; /* for bots */
+	}
+	</style>
+</noscript>
+
+</head>
+
+<body class="" style="">
+
+<div id="invisible-heap" class="invisible-el"></div>
+<div id="preload" class="invisible-el"></div>
+
+
+
+
+
+<div id="body_container">
+
+		<script>
+	if (top != self && !self.location.hostname.match(BB.allowed_translator_hosts)) {
+		$(function () {
+			$('body').html('<h1 style="text-align: center;"><br><br>Похоже, вас пытаются обмануть<br>frame\'s hostname: ' + self.location.hostname + '</h1>');
+			throw new Error('in frame');
+		});
+	}
+	</script>
+
+	<div id="page_container">
+
+		<div id="page_header" class="hide-for-print">
+
+			<div id="main-nav" class="site-nav clearfix">
+				<ul class="inlined middot-separated floatL">
+					<li>
+						<a href="index.php"><b>Главная</b></a>
+					</li>
+					<li>
+													<a href="tracker.php" rel="nofollow"><b>Трекер</b></a>
+											</li>
+					<li>
+						<a href="search.php" rel="nofollow"><b>Поиск</b></a>
+					</li>
+					<li>
+						<a href="groupcp.php" rel="nofollow"><b>Группы</b></a>
+					</li>
+					<li>
+						<a href="https://rutracker.wiki/" target="_blank"><b>FAQ</b></a>
+					</li>
+					<li>
+						<a href="viewtopic.php?t=6812335" style="color: #7b1fa2;"><b>VPN</b></a>
+					</li>
+					<li>
+						<a href="viewtopic.php?t=1045"><b>Правила</b></a>
+					</li>
+					<li>
+						<a href="viewtopic.php?t=6452965" style="color: #880e4f;"><b>Донаты</b></a>
+					</li>
+				</ul>
+											</div>
+			<!--/main-nav-->
+
+			
+			<div id="logo">
+				<table style="">
+				<tr>
+					<td id="logo-td" style="padding: 3px 7px 3px 15px;">
+						<a href="index.php" class="site-logo-link">
+								<img class="site-logo"
+		src="https://static.rutracker.cc/logo/logo-3.svg"
+		style=""
+		alt="logo">
+							</a>
+					</td>
+					<td class="tCenter w100" style="padding: 6px 10px 0 3px;">
+											</td>
+				</tr>
+				</table>
+			</div>
+			<!--/logo-->
+
+							<div class="topmenu">
+					<table class="w100">
+					<tr>
+												<td class="w50">
+						<span class="top-menu-username-wrap">
+							<img class="log-out-icon" src="https://static.rutracker.cc/templates/v1/images/logout_1.png"
+								onclick="return post2url('login.php', {logout: 1});" alt="" title="Выход"
+							>
+							<a id="logged-in-username" class="truncated-text" href="https://rutracker.org/forum/profile.php?mode=viewprofile&amp;u=13720392">NatalY77</a>
+						</span>
+						</td>
+						
+						<td class="tCenter pad_2 nowrap">
+							<div>
+																	<form id="quick-search" method="post" action="#">
+										<input type="hidden" name="max" value="1">
+										<input id="search-text" type="text" name="nm" value="" tabindex="1" maxlength="100" accesskey="q">
+										<select id="search-menu" tabindex="2">
+											<option value="search-tr" data-action="tracker.php" selected> раздачи</option>
+																						<option value="search-all" data-action="search.php"> все темы</option>
+																						<option value="search-all" data-action="search.php" data-forum_id="1649"> |- по разделу</option>
+																																		<option value="duckduckgo"> в duck</option>
+												<option value="google"> в google</option>
+																						<option value="hash"> по info_hash</option>
+										</select>
+										<input id="search-submit" type="submit" value="поиск" tabindex="3">
+									</form>
+															</div>
+						</td>
+
+												<td class="tRight w50 nowrap">
+							<div>
+								<ul class="inlined top-menus">
+									<li>
+									<span class="menu-split">
+										<a href="privmsg.php?folder=inbox"
+											class="">
+											ЛС &#x2709;																																												</a>
+										<a href="#pms-menu" class="menu-root" data-hide_el_id="bn-top-right">
+											<img src="https://static.rutracker.cc/templates/v1/images/menu_arrow_1.svg" alt="v">
+										</a>
+									</span>
+									</li>
+									<li>
+									<span class="menu-split">
+										<a href="https://rutracker.org/forum/profile.php?mode=viewprofile&amp;u=13720392">Профиль</a>
+										<a href="#profile-menu" class="menu-root" data-hide_el_id="bn-top-right">
+											<img src="https://static.rutracker.cc/templates/v1/images/menu_arrow_1.svg" alt="v">
+										</a>
+									</span>
+									</li>
+									<li>
+									<span class="menu-split">
+										<a href="search.php?uid=13720392">Мои сообщения</a>
+										<a href="#my-posts-menu" class="menu-root" data-hide_el_id="bn-top-right">
+											<img src="https://static.rutracker.cc/templates/v1/images/menu_arrow_1.svg" alt="v">
+										</a>
+									</span>
+									</li>
+								</ul>
+							</div>
+						</td>
+						
+					</tr>
+					</table>
+				</div><!--/topmenu-->
+			
+						<div id="pms-menu" class="menu-sub">
+				<div class="menu-a bold nowrap">
+					<a class="med" href="privmsg.php?folder=inbox">Входящие</a>
+					<a class="med" href="privmsg.php?folder=outbox">Исходящие</a>
+					<a class="med" href="privmsg.php?folder=sentbox">Отправленные</a>
+					<a class="med" href="privmsg.php?folder=savebox">Сохранённые</a>
+				</div>
+			</div>
+			<div id="profile-menu" class="menu-sub">
+				<div class="menu-a bold nowrap">
+					<a class="med" href="profile.php?mode=editprofile">Настройки</a>
+					<a class="med" href="search.php?future_dls">Будущие закачки</a>
+					<a class="med" href="bookmarks.php">Избранное</a>
+				</div>
+			</div>
+			<div id="my-posts-menu" class="menu-sub">
+				<div class="menu-a bold nowrap">
+					<a class="med" href="tracker.php?rid=13720392">Мои раздачи</a>
+					<a class="med topics-started" href="search.php?uid=13720392&amp;myt=1">Начатые темы</a>
+					<a class="med" href="posts.php?page=replies_in_started_topics&u=13720392">Ответы в начатых темах</a>
+				</div>
+			</div>
+			
+		</div>
+		<!--/page_header-->
+
+		
+		<div id="page_content">
+			<table style="width: 100%; border: none;">
+			<tr>
+
+				
+				<td id="main_content">
+					<div id="main_content_wrap">
+
+						
+						
+						
+						
+						<!--/page_header.tpl-->
+
+<style>
+/**/
+/**/
+/**/
+/**/
+/**/
+</style>
+
+<script>
+$(function () {
+		BB.initMagnetLinks();
+	});
+</script>
+
+
+<script>
+(function () {
+	var loadedText = {};
+
+	ajax.view_post = function (post_id) {
+		if (loadedText[post_id] != null) {
+			$('#ptx-' + post_id).toggle();
+			return;
+		}
+		ajax.exec({
+			action: 'view_post',
+			post_id: post_id,
+			mode: 'text',
+		});
+	};
+	ajax.callback.view_post = function (data) {
+		loadedText[data.post_id] = true;
+		$('#p-' + data.post_id).prepend(
+			'<textarea id="ptx-' + data.post_id + '" style="width: 99%; height: 200px;">' + data['post_text'] + '</textarea>'
+		);
+	};
+})();
+</script>
+
+
+<table class="w100">
+<tr>
+	<td class="w100 vBottom pad_2">
+		<h1 class="maintitle">
+			<a id="topic-title" class="topic-title-6812335 highlight-cyrillic" href="https://rutracker.org/forum/viewtopic.php?t=6812335">How to torrent safely with Amnezia VPN</a>
+		</h1>
+		<div class="small hide-for-print" style="margin: 12px 4px 8px;">
+			<b> Страницы: &nbsp;1</b>
+		</div>
+				<div class="small hide-for-print" style="margin: 8px 4px;">
+			<ul class="inlined middot-separated">
+				<li>
+					<span id="forum-moderators" class="a-like">Модераторы</span>
+				</li>
+																			</ul>
+		</div>
+		
+		<table class="w100">
+		<tr>
+			<td class="pad_2 hide-for-print">
+				<a href="posting.php?mode=reply&amp;t=6812335"><img src="https://static.rutracker.cc/templates/v1/images/reply.gif" alt="Ответить"></a>
+			</td>
+			<td class="nav t-breadcrumb-top w100 pad_2">
+				&nbsp;<a href="index.php?c=36">ОБХОД БЛОКИРОВОК</a>
+								<em>&raquo;</em> <a href="viewforum.php?f=1649">VPN-сервисы</a>
+			</td>
+		</tr>
+		</table>
+
+	</td>
+	<td class="pad_2 hide-for-print">
+			</td>
+</tr>
+</table>
+
+
+
+	<div class="t-top-buttons-wrap row3 med bold hide-for-print">
+
+		
+		<ul id="t-top-user-buttons" class="inlined middot-separated buttons-cell user-buttons">
+						<li>
+				<a class="med" href="bookmarks.php">Избранное</a>
+				<span class="normal">
+				<script>
+				$(function () {
+					$('.action-bookmark').on('click', function () {
+						post2url('bookmarks.php', {
+							action: this.dataset['action'],
+							topic_id: '6812335',
+							forum_id: '1649',
+							request_origin: 'from_topic_page',
+						});
+					});
+				});
+				</script>
+				[
+									<span class="action-bookmark a-like" data-action="bookmark_add">добавить</span>
+								]
+			</span>
+			</li>
+			<li>
+				<a class="med" href="search.php?uid=13720392&amp;t=6812335&amp;dm=1" title="В этой теме">Мои сообщения</a>
+							</li>
+			<li>
+				<a class="med" href="search.php?uid=13720392&amp;f=1649" title="Ваши сообщения в разделе">В разделе</a>
+			</li>
+			<li>
+				<a id="t-view-opt" class="menu-root" href="#topic-options">Опции показа</a>
+			</li>
+		</ul>
+
+	</div>
+
+<div class="menu-sub" id="topic-options">
+	<table style="border-spacing: 1px;">
+	<tr>
+		<th class="pad_4">Опции показа</th>
+	</tr>
+	<tr>
+		<td class="pad_4">
+			<fieldset>
+				<div class="med" style="padding: 6px 2px;">
+					<ul>
+						<li class="a-like bold" onclick="BB.printTopic();">Версия для печати</li>
+					</ul>
+				</div>
+			</fieldset>
+			<div class="spacer_4"></div>
+			<fieldset id="show-only">
+				<legend>Не показывать</legend>
+				<div class="med pad_4">
+					<label>
+						<input type="checkbox"
+																		onclick="BB.set_opt_js('h_flag', this.checked ? 1 : 0);"
+						/>флаги
+					</label>
+					<label>
+						<input type="checkbox" 						onclick="BB.set_opt_js('h_av', this.checked ? 1 : 0);"
+						/>аватары
+					</label>
+					<label>
+						<input type="checkbox"
+																		onclick="BB.set_opt_js('h_rnk_i', this.checked ? 1 : 0);"
+						/>картинки званий
+					</label>
+					<label>
+						<input type="checkbox" 						onclick="BB.set_opt_js('h_post_i', this.checked ? 1 : 0);"
+						/>картинки в сообщениях
+					</label>
+					<label>
+						<input type="checkbox" 						onclick="BB.set_opt_js('h_smile', this.checked ? 1 : 0);"
+						/>смайлики
+					</label>
+					<label>
+						<input type="checkbox" 						onclick="BB.set_opt_js('h_sig', this.checked ? 1 : 0);"
+						/>подписи
+					</label>
+				</div>
+			</fieldset>
+			<div class="spacer_4"></div>
+			<fieldset id="spoiler-opt">
+				<legend>Показывать</legend>
+				<div class="med pad_4">
+					<label>
+						<input type="checkbox" 						onclick="BB.set_opt_js('sp_op', this.checked ? 1 : 0);"
+						/>спойлер открытым
+					</label>
+				</div>
+			</fieldset>
+		</td>
+	</tr>
+	<tr>
+		<td class="cat tCenter pad_4"><input type="button" value="Отправить" style="width: 100px;" onclick="window.location.reload();"></td>
+	</tr>
+	</table>
+</div><!--/topic-options-->
+
+<table class="topic" id="topic_main">
+<tbody class="hide-for-print">
+<tr>
+	<th colspan="2" class="thHead">
+		<div id="soc-container" data-share_url="https://rutracker.org/forum/viewtopic.php?t=6812335" data-share_title="How to torrent safely with Amnezia VPN">&nbsp;</div>
+	</th>
+</tr>
+</tbody>
+
+
+
+
+<tbody id="post_88788816" class="row1">
+<tr>
+	<td class="poster_info td1 hide-for-print">
+		<a id="88788816"></a>
+		
+		
+				<p class="nick nick-author" title="Вставить выделенный кусок сообщения" onclick="bbcode.onclickPoster('Amnezia VPN', '88788816');">
+			<a href="#" onclick="return false;">Amnezia VPN</a>
+		</p>
+		
+		
+						<p class="avatar"><img src="https://static.rutracker.cc/avatars/10/98/53017098.png" alt=""></p>		<p class="joined"><em>Стаж:</em> 1 год 8 месяцев</p>		<p class="posts"><em>Сообщений:</em> 241</p>		
+		
+			</td>
+	<td class="message td2" rowspan="2">
+
+		<div class="post_head">
+			<p class="post-time">
+								<span class="hl-scrolled-to-wrap">
+					<span class="show-for-print bold">Amnezia VPN &middot; </span>
+					<img src="https://static.rutracker.cc/templates/v1/images/icon_minipost.gif" class="icon1 hide-for-print" alt="">
+					<a class="p-link small" href="viewtopic.php?t=6812335">04-Фев-26 17:00</a>
+				</span>
+												<span class="posted_since hide-for-print">(9 месяцев назад, ред. 04-Фев-26 17:01)</span>
+							</p>
+
+			<ul class="inlined t-post-buttons hide-for-print" style="float: right; padding: 3px 2px 4px;">
+				
+								
+				
+								<li><span class="txtb" onclick="ajax.view_post('88788816');">[Код]</span></li>
+												<li><a class="txtb" href="posting.php?mode=quote&amp;p=88788816">[Цитировать]</a></li>
+																							</ul>
+			<div class="clear"></div>
+		</div>
+
+		<div class="post_wrap" id="p-41182041-1">
+												<div class="post_body" id="p-88788816" data-ext_link_data='{"p":88788816,"t":6812335,"f":1649,"u":53017098}'>
+								<span style="font-size: 28px; line-height: normal;"><span class="post-align" style="text-align: center;">Эта тема <span class="p-color" style="color: red;">для англоязычных</span> пользователей.<br>
+Для русскоязычных <a href="viewtopic.php?t=6661913" class="postLink">есть другая тема</a>.</span></span><hr class="post-hr"><hr class="post-hr"><hr class="post-hr"><span style="font-size: 26px; line-height: normal;"><span class="post-b">How to torrent safely with Amnezia VPN</span></span><span class="post-br"><br></span><span style="font-size: 20px; line-height: normal;">In this guide, we will walk you through how to use the AmneziaVPN app and Amnezia Premium service to route traffic from any torrent client through a VPN server. This is useful for hiding your torrent activity from your ISP and your real IP address from other peers.</span><span class="post-br"><br></span>Hiding torrent traffic is particularly relevant for users in countries with strict copyright laws, where downloading or sharing protected content can lead to serious sanctions.
+<div class="sp-wrap">
+<div class="sp-head folded"><span>Example of sanctions</span></div>
+<div class="sp-body">
+<ol class="post-ul">
+<li><span class="post-b">USA</span>: downloading pirated content is considered a serious offense. ISPs may block internet access for repeat offenders, and copyright holders can file civil lawsuits claiming statutory damages ranging from $750 to $30,000 per infringement.<br></li>
+<li><span class="post-b">Canada</span>: under the "Notice and Notice" regime, ISPs are required to forward copyright infringement notices to users. If a case goes to court, fines for non-commercial use can reach up to $5,000.<br></li>
+<li><span class="post-b">UK</span>: penalties can range from 6 months to 10 years in prison, along with unlimited fines for serious copyright infringement.<br></li>
+<li><span class="post-b">Germany</span>: fines for downloading protected content typically range from several hundred euros up to €1,000 per file. Repeat offenses can lead to fines of €5,000–10,000. Uploading is also prosecuted, often resulting in formal warning letters from law firms.</li>
+</ol>
+</div>
+</div>
+<span style="font-size: 14px; line-height: normal;"><span class="post-b">In contrast to these countries, Switzerland takes a different approach.</span></span><br>
+Swiss law considers downloading protected content for personal use to be legal. Furthermore, local ISPs are prohibited from monitoring user activity without a court order issued for serious criminal offenses.<br>
+Connecting to the [P2P] Switzerland location, available in the AmneziaVPN app with an Amnezia Premium subscription allows you to route your traffic through this safe jurisdiction. This hides torrent traffic from your ISP (they only see an encrypted stream to Switzerland) and masks your real IP address from other peers (they see a Swiss IP), helping to mitigate the legal risks associated with your country of residence.<span class="post-br"><br></span><hr class="post-hr"><span class="post-br"><br></span><span class="post-b"><span style="font-size: 20px; line-height: normal;">If you are already using the AmneziaVPN app and have an Amnezia Premium subscription</span></span>
+<ol class="post-ul">
+<li>You simply need to disable <span class="post-b">Split Tunneling</span> entirely.<br></li>
+<li>Connect to the <span class="p-color" style="color: #993399;"><span class="post-b">[P2P] Switzerland</span></span> location. Verify your IP address on <a href="https://ipinfo.io/what-is-my-ip" class="postLink">ipinfo.io/what-is-my-ip</a> to ensure your real IP is hidden before you start using torrents.<br></li>
+<li>We also highly recommend enabling the <span class="post-b">Kill Switch</span> feature in your AmneziaVPN connection settings. Below, we explain why this is important and if there are alternatives.
+<div class="sp-wrap">
+<div class="sp-head folded"><span>How to enable Kill Switch</span></div>
+<div class="sp-body"><var class="postImg" title="https://u.cubeupload.com/asdf_sdfsdf/1.png">&#10;</var></div>
+</div>
+</li>
+</ol>
+<span class="post-br"><br></span><hr class="post-hr"><span class="post-br"><br></span><span style="font-size: 20px; line-height: normal;"><span class="post-b">If you don't have a subscription yet, start by buying an <a href="https://storage.googleapis.com/amnezia/amnezia.org?m-path=premium" class="postLink">Amnezia Premium subscription</a>.</span></span><span class="post-br"><br></span><span style="font-size: 16px; line-height: normal;">&#9889;&#65039;&#128722; You can also <span class="post-b">get a discount</span> by <a href="https://storage.googleapis.com/amnezia/amnezia.org?m-path=premium&amp;coupon=skidka10" class="postLink">using this link</a> to activate the discount coupon.</span><span class="post-br"><br></span><hr class="post-hr"><span class="post-br"><br></span>
+<div class="sp-wrap">
+<div class="sp-head folded"><span>How to download</span></div>
+<div class="sp-body"><var class="postImg postImg60" title="https://u.cubeupload.com/asdf_sdfsdf/3.png">&#10;</var></div>
+</div>
+Once you receive your Subscription Key (vpn://...) for Amnezia Premium, download the AmneziaVPN app from the <a href="https://storage.googleapis.com/amnezia/amnezia.org?m-path=downloads" class="postLink">official download page</a>.<span class="post-br"><br></span><hr class="post-hr"><span class="post-br"><br></span><var class="postImg postImg60" title="https://u.cubeupload.com/asdf_sdfsdf/4.png">&#10;</var><span class="post-br"><br></span>Launch the AmneziaVPN app and create a connection using Subscription Key (vpn://...): click the Insert button to the right of the input field, then click Continue &#8594; Connect.<span class="post-br"><br></span><hr class="post-hr"><span class="post-br"><br></span>
+<div class="sp-wrap">
+<div class="sp-head folded"><span>How to connect</span></div>
+<div class="sp-body"><var class="postImg postImg60" title="https://u.cubeupload.com/asdf_sdfsdf/5.png">&#10;</var></div>
+</div>
+Now that the Amnezia Premium connection is created, click the large round Connect button — you will automatically connect to a random location.<span class="post-br"><br></span><hr class="post-hr"><span class="post-br"><br></span><var class="postImg postImg60" title="https://u.cubeupload.com/asdf_sdfsdf/6.png">&#10;</var><span class="post-br"><br></span>If you are connected to the [P2P] Switzerland location, go to <a href="https://ipinfo.io/what-is-my-ip" class="postLink">ipinfo.io/what-is-my-ip</a> and verify that the service shows the VPN server's IP address, not your real one. If everything looks correct, you can launch and use your torrent client.<span class="post-br"><br></span>If you are connected to any other location
+<ol class="post-ul">
+<li>Disconnect from the VPN,<br></li>
+<li>Click on the current location name,<br></li>
+<li>Select [P2P] Switzerland,<br></li>
+<li>Click Connect again before checking your IP and using your torrent client.</li>
+</ol>
+<span class="post-br"><br></span><hr class="post-hr"><span class="post-br"><br></span><span style="font-size: 22px; line-height: normal;"><span class="post-b">FAQ</span></span><span class="post-br"><br></span><span style="font-size: 14px; line-height: normal;"><span class="post-b">Which VPN locations can be used for downloading and seeding torrents?</span></span>
+<div class="sp-wrap">
+<div class="sp-head folded"><span>скрытый текст</span></div>
+<div class="sp-body">[P2P] Switzerland is the only location where torrent traffic is enabled. If you connect to any other location, torrent traffic will be blocked.</div>
+</div>
+<span class="post-br"><br></span><span style="font-size: 14px; line-height: normal;"><span class="post-b">Why is it important to disable Split Tunneling when torrenting?</span></span>
+<div class="sp-wrap">
+<div class="sp-head folded"><span>скрытый текст</span></div>
+<div class="sp-body">Split Tunneling allows you to route traffic selectively — for example, ensuring that only specific websites or apps open via the VPN. Disabling Split Tunneling is required to ensure the desired result: hiding torrent traffic from your ISP and your real IP address from peers.<br>
+Torrenting with Split Tunneling enabled is possible only if it is configured correctly. For example, you can exclude your browser and games (so they bypass the VPN using your real IP), while torrent traffic continues to go through the VPN.<br>
+You can read more about how this feature works in the AmneziaVPN app in our <a href="https://docs.amnezia.org/documentation/instructions/vpn-split-tunneling/?utm_source=rutracker&amp;utm_campaign=amnezia_split1" class="postLink">Split Tunneling guide</a></div>
+</div>
+<span class="post-br"><br></span><span style="font-size: 14px; line-height: normal;"><span class="post-b">Why is it important to use the Kill Switch feature when torrenting?</span></span>
+<div class="sp-wrap">
+<div class="sp-head folded"><span>скрытый текст</span></div>
+<div class="sp-body">Kill Switch blocks your internet connection if the VPN connection drops or is lost unexpectedly. This is necessary to reduce the risk of leaking your real IP address or exposing your torrent traffic to your ISP if the VPN suddenly stops working for any reason.<br>
+It is also good practice to connect to the VPN before launching your torrent client. If your torrent client is set to auto-start with your system, consider disabling that to further reduce leak risks.<span class="post-br"><br></span><var class="postImg postImg60" title="https://u.cubeupload.com/asdf_sdfsdf/7.png">&#10;</var></div>
+</div>
+<span style="font-size: 14px; line-height: normal;"><span class="post-b">Which VPN protocol is best for torrenting?</span></span>
+<div class="sp-wrap">
+<div class="sp-head folded"><span>скрытый текст</span></div>
+<div class="sp-body">Amnezia Premium allows you to use one of two VPN protocols: AmneziaWG or XRay VLESS Reality. The AmneziaWG protocol is used by default; VLESS can be enabled in the Amnezia Premium connection settings.<span class="post-br"><br></span>You can use either of these protocols — they both provide the same level of privacy required for torrenting.</div>
+</div>
+<span style="font-size: 14px; line-height: normal;"><span class="post-b">Free trial</span></span>
+<div class="sp-wrap">
+<div class="sp-head folded"><span>скрытый текст</span></div>
+<div class="sp-body">Before purchasing, you can request a free trial of Amnezia Premium — just contact us via our <a href="https://t.me/amnezia_premium_support_bot" class="postLink">Telegram chat</a> or email us at <span class="post-b">support@amnezia.org</span>.</div>
+</div>							</div><!--/post_body-->
+
+			
+			<div class="clear" style="height: 8px;"></div>
+
+			
+			
+			
+						<div class="signature hide-for-print">
+				<div class="sig-body">Купить VPN можно <a href="https://storage.googleapis.com/amnezia/amnezia.org?m-path=premium" class="postLink">по ссылке</a> (открывается без VPN!).<br>
+Для друзей Rutracker - <a href="https://storage.googleapis.com/amnezia/amnezia.org?m-path=premium&amp;coupon=skidka10" class="postLink">cкидка 10%</a>!</div>
+			</div>
+					</div><!--/post_wrap-->
+
+		
+	</td>
+</tr>
+<tr>
+	<td class="poster_btn td3 hide-for-print">
+
+				<div style="padding: 2px 6px 4px;" class="post_btn_2">
+			<a class="txtb" href="profile.php?mode=viewprofile&amp;u=53017098">[Профиль]</a>&nbsp;
+			<a class="txtb" href="privmsg.php?mode=post&amp;u=53017098">[ЛС]</a>&nbsp;
+					</div>
+		
+	</td>
+</tr>
+</tbody>
+
+
+
+
+<tbody id="post_88791137" class="row2">
+<tr>
+	<td class="poster_info td1 hide-for-print">
+		<a id="88791137"></a>
+		
+		
+				<p class="nick nick-author" title="Вставить выделенный кусок сообщения" onclick="bbcode.onclickPoster('Amnezia VPN', '88791137');">
+			<a href="#" onclick="return false;">Amnezia VPN</a>
+		</p>
+		
+		
+						<p class="avatar"><img src="https://static.rutracker.cc/avatars/10/98/53017098.png" alt=""></p>		<p class="joined"><em>Стаж:</em> 1 год 8 месяцев</p>		<p class="posts"><em>Сообщений:</em> 241</p>		
+		
+			</td>
+	<td class="message td2" rowspan="2">
+
+		<div class="post_head">
+			<p class="post-time">
+								<span class="hl-scrolled-to-wrap">
+					<span class="show-for-print bold">Amnezia VPN &middot; </span>
+					<img src="https://static.rutracker.cc/templates/v1/images/icon_minipost.gif" class="icon1 hide-for-print" alt="">
+					<a class="p-link small" href="viewtopic.php?p=88791137#88791137">05-Фев-26 09:56</a>
+				</span>
+												<span class="posted_since hide-for-print">(спустя 16 часов)</span>
+							</p>
+
+			<ul class="inlined t-post-buttons hide-for-print" style="float: right; padding: 3px 2px 4px;">
+				
+												<li><a class="txtb" href="posting.php?mode=quote&amp;p=88791137">[Цитировать]</a></li>
+																							</ul>
+			<div class="clear"></div>
+		</div>
+
+		<div class="post_wrap" id="p-41182041-2">
+						<div class="post_body" id="p-88791137" data-ext_link_data='{"p":88791137,"t":6812335,"f":1649,"u":53017098}'>
+								...							</div><!--/post_body-->
+
+			
+						<div class="signature hide-for-print">
+				<div class="sig-body">Купить VPN можно <a href="https://storage.googleapis.com/amnezia/amnezia.org?m-path=premium" class="postLink">по ссылке</a> (открывается без VPN!).<br>
+Для друзей Rutracker - <a href="https://storage.googleapis.com/amnezia/amnezia.org?m-path=premium&amp;coupon=skidka10" class="postLink">cкидка 10%</a>!</div>
+			</div>
+					</div><!--/post_wrap-->
+
+		
+	</td>
+</tr>
+<tr>
+	<td class="poster_btn td3 hide-for-print">
+
+				<div style="padding: 2px 6px 4px;" class="post_btn_2">
+			<a class="txtb" href="profile.php?mode=viewprofile&amp;u=53017098">[Профиль]</a>&nbsp;
+			<a class="txtb" href="privmsg.php?mode=post&amp;u=53017098">[ЛС]</a>&nbsp;
+					</div>
+		
+	</td>
+</tr>
+</tbody>
+
+
+
+
+<tbody id="post_89061838" class="row1">
+<tr>
+	<td class="poster_info td1 hide-for-print">
+		<a id="89061838"></a>
+		
+		
+				<p class="nick " title="Вставить выделенный кусок сообщения" onclick="bbcode.onclickPoster('liquidluv', '89061838');">
+			<a href="#" onclick="return false;">liquidluv</a>
+		</p>
+		
+		
+								<p class="joined"><em>Стаж:</em> 9 лет 10 месяцев</p>		<p class="posts"><em>Сообщений:</em> 2</p>				<p class="flag"><img src="https://static.rutracker.cc/flags/8.gif" class="poster-flag" alt="flag" title="Аргентина"></p>
+		
+		
+			</td>
+	<td class="message td2" rowspan="2">
+
+		<div class="post_head">
+			<p class="post-time">
+								<span class="hl-scrolled-to-wrap">
+					<span class="show-for-print bold">liquidluv &middot; </span>
+					<img src="https://static.rutracker.cc/templates/v1/images/icon_minipost.gif" class="icon1 hide-for-print" alt="">
+					<a class="p-link small" href="viewtopic.php?p=89061838#89061838">12-Апр-26 13:53</a>
+				</span>
+												<span class="posted_since hide-for-print">(спустя 2 месяца 7 дней)</span>
+							</p>
+
+			<ul class="inlined t-post-buttons hide-for-print" style="float: right; padding: 3px 2px 4px;">
+				
+												<li><a class="txtb" href="posting.php?mode=quote&amp;p=89061838">[Цитировать]</a></li>
+																							</ul>
+			<div class="clear"></div>
+		</div>
+
+		<div class="post_wrap" id="p-41182041-3">
+						<div class="post_body" id="p-89061838" data-ext_link_data='{"p":89061838,"t":6812335,"f":1649,"u":41956976}'>
+								nice, working ok whit manjaro kde and starlink							</div><!--/post_body-->
+
+			
+					</div><!--/post_wrap-->
+
+		
+	</td>
+</tr>
+<tr>
+	<td class="poster_btn td3 hide-for-print">
+
+				<div style="padding: 2px 6px 4px;" class="post_btn_2">
+			<a class="txtb" href="profile.php?mode=viewprofile&amp;u=41956976">[Профиль]</a>&nbsp;
+			<a class="txtb" href="privmsg.php?mode=post&amp;u=41956976">[ЛС]</a>&nbsp;
+					</div>
+		
+	</td>
+</tr>
+</tbody>
+
+
+
+
+<tbody id="post_89345386" class="row2">
+<tr>
+	<td class="poster_info td1 hide-for-print">
+		<a id="89345386"></a>
+		
+		
+				<p class="nick " title="Вставить выделенный кусок сообщения" onclick="bbcode.onclickPoster('Intzu', '89345386');">
+			<a href="#" onclick="return false;">Intzu</a>
+		</p>
+		
+		
+						<p class="avatar"><img src="https://static.rutracker.cc/avatars/5/39/27936539.jpg" alt=""></p>		<p class="joined"><em>Стаж:</em> 14 лет 3 месяца</p>		<p class="posts"><em>Сообщений:</em> 77</p>				<p class="flag"><img src="https://static.rutracker.cc/flags/5.gif" class="poster-flag" alt="flag" title="Андорра"></p>
+		
+		
+			</td>
+	<td class="message td2" rowspan="2">
+
+		<div class="post_head">
+			<p class="post-time">
+								<span class="hl-scrolled-to-wrap">
+					<span class="show-for-print bold">Intzu &middot; </span>
+					<img src="https://static.rutracker.cc/templates/v1/images/icon_minipost.gif" class="icon1 hide-for-print" alt="">
+					<a class="p-link small" href="viewtopic.php?p=89345386#89345386">06-Июл-26 13:13</a>
+				</span>
+												<span class="posted_since hide-for-print">(спустя 2 месяца 23 дня)</span>
+							</p>
+
+			<ul class="inlined t-post-buttons hide-for-print" style="float: right; padding: 3px 2px 4px;">
+				
+												<li><a class="txtb" href="posting.php?mode=quote&amp;p=89345386">[Цитировать]</a></li>
+																							</ul>
+			<div class="clear"></div>
+		</div>
+
+		<div class="post_wrap" id="p-41182041-4">
+						<div class="post_body" id="p-89345386" data-ext_link_data='{"p":89345386,"t":6812335,"f":1649,"u":27936539}'>
+								Thank you so much!							</div><!--/post_body-->
+
+			
+					</div><!--/post_wrap-->
+
+		
+	</td>
+</tr>
+<tr>
+	<td class="poster_btn td3 hide-for-print">
+
+				<div style="padding: 2px 6px 4px;" class="post_btn_2">
+			<a class="txtb" href="profile.php?mode=viewprofile&amp;u=27936539">[Профиль]</a>&nbsp;
+			<a class="txtb" href="privmsg.php?mode=post&amp;u=27936539">[ЛС]</a>&nbsp;
+					</div>
+		
+	</td>
+</tr>
+</tbody>
+
+
+
+
+<tbody id="post_89392731" class="row1">
+<tr>
+	<td class="poster_info td1 hide-for-print">
+		<a id="89392731"></a>
+		
+		
+				<p class="nick " title="Вставить выделенный кусок сообщения" onclick="bbcode.onclickPoster('cano33', '89392731');">
+			<a href="#" onclick="return false;">cano33</a>
+		</p>
+		
+		
+								<p class="joined"><em>Стаж:</em> 8 лет 11 месяцев</p>		<p class="posts"><em>Сообщений:</em> 1</p>				<p class="flag"><img src="https://static.rutracker.cc/flags/1.gif" class="poster-flag" alt="flag" title="США"></p>
+		
+		
+			</td>
+	<td class="message td2" rowspan="2">
+
+		<div class="post_head">
+			<p class="post-time">
+								<span class="hl-scrolled-to-wrap">
+					<span class="show-for-print bold">cano33 &middot; </span>
+					<img src="https://static.rutracker.cc/templates/v1/images/icon_minipost.gif" class="icon1 hide-for-print" alt="">
+					<a class="p-link small" href="viewtopic.php?p=89392731#89392731">21-Июл-26 01:38</a>
+				</span>
+												<span class="posted_since hide-for-print">(спустя 14 дней)</span>
+							</p>
+
+			<ul class="inlined t-post-buttons hide-for-print" style="float: right; padding: 3px 2px 4px;">
+				
+												<li><a class="txtb" href="posting.php?mode=quote&amp;p=89392731">[Цитировать]</a></li>
+																							</ul>
+			<div class="clear"></div>
+		</div>
+
+		<div class="post_wrap" id="p-41182041-5">
+						<div class="post_body" id="p-89392731" data-ext_link_data='{"p":89392731,"t":6812335,"f":1649,"u":42806746}'>
+								It is working fine so far.							</div><!--/post_body-->
+
+			
+					</div><!--/post_wrap-->
+
+		
+	</td>
+</tr>
+<tr>
+	<td class="poster_btn td3 hide-for-print">
+
+				<div style="padding: 2px 6px 4px;" class="post_btn_2">
+			<a class="txtb" href="profile.php?mode=viewprofile&amp;u=42806746">[Профиль]</a>&nbsp;
+			<a class="txtb" href="privmsg.php?mode=post&amp;u=42806746">[ЛС]</a>&nbsp;
+					</div>
+		
+	</td>
+</tr>
+</tbody>
+
+
+
+
+<tbody id="post_89417911" class="row2">
+<tr>
+	<td class="poster_info td1 hide-for-print">
+		<a id="89417911"></a>
+		
+		
+				<p class="nick " title="Вставить выделенный кусок сообщения" onclick="bbcode.onclickPoster('Bonni', '89417911');">
+			<a href="#" onclick="return false;">Bonni</a>
+		</p>
+		
+		
+						<p class="avatar"><img src="https://static.rutracker.cc/avatars/10/66/52860866.jpg" alt=""></p>		<p class="joined"><em>Стаж:</em> 1 год 9 месяцев</p>		<p class="posts"><em>Сообщений:</em> 2</p>				<p class="flag"><img src="https://static.rutracker.cc/flags/199.gif" class="poster-flag" alt="flag" title="RuTracker.org"></p>
+		
+		
+			</td>
+	<td class="message td2" rowspan="2">
+
+		<div class="post_head">
+			<p class="post-time">
+								<span class="hl-scrolled-to-wrap">
+					<span class="show-for-print bold">Bonni &middot; </span>
+					<img src="https://static.rutracker.cc/templates/v1/images/icon_minipost.gif" class="icon1 hide-for-print" alt="">
+					<a class="p-link small" href="viewtopic.php?p=89417911#89417911">28-Июл-26 12:02</a>
+				</span>
+												<span class="posted_since hide-for-print">(спустя 7 дней)</span>
+							</p>
+
+			<ul class="inlined t-post-buttons hide-for-print" style="float: right; padding: 3px 2px 4px;">
+				
+												<li><a class="txtb" href="posting.php?mode=quote&amp;p=89417911">[Цитировать]</a></li>
+																							</ul>
+			<div class="clear"></div>
+		</div>
+
+		<div class="post_wrap" id="p-41182041-6">
+						<div class="post_body" id="p-89417911" data-ext_link_data='{"p":89417911,"t":6812335,"f":1649,"u":52860866}'>
+								Cool							</div><!--/post_body-->
+
+			
+						<div class="signature hide-for-print">
+				<div class="sig-body">Прошу читать мои сообщение спокойным тоном, так как я всегда стараюсь избегать агрессии и токсичности при написании сообщений. Если вам показалось что я попытался как-то вас обидеть, то вы неправильно меня поняли или просто ошибаетесь.</div>
+			</div>
+					</div><!--/post_wrap-->
+
+		
+	</td>
+</tr>
+<tr>
+	<td class="poster_btn td3 hide-for-print">
+
+				<div style="padding: 2px 6px 4px;" class="post_btn_2">
+			<a class="txtb" href="profile.php?mode=viewprofile&amp;u=52860866">[Профиль]</a>&nbsp;
+			<a class="txtb" href="privmsg.php?mode=post&amp;u=52860866">[ЛС]</a>&nbsp;
+					</div>
+		
+	</td>
+</tr>
+</tbody>
+
+
+
+
+<tbody id="post_89462023" class="row1">
+<tr>
+	<td class="poster_info td1 hide-for-print">
+		<a id="89462023"></a>
+		
+		
+				<p class="nick " title="Вставить выделенный кусок сообщения" onclick="bbcode.onclickPoster('dzoxar', '89462023');">
+			<a href="#" onclick="return false;">dzoxar</a>
+		</p>
+		
+		
+						<p class="avatar"><img src="https://static.rutracker.cc/avatars/4/53/23777153.jpg" alt=""></p>		<p class="joined"><em>Стаж:</em> 15 лет 1 месяц</p>		<p class="posts"><em>Сообщений:</em> 46</p>				<p class="flag"><img src="https://static.rutracker.cc/flags/199.gif" class="poster-flag" alt="flag" title="RuTracker.org"></p>
+		
+		
+			</td>
+	<td class="message td2" rowspan="2">
+
+		<div class="post_head">
+			<p class="post-time">
+								<span class="hl-scrolled-to-wrap">
+					<span class="show-for-print bold">dzoxar &middot; </span>
+					<img src="https://static.rutracker.cc/templates/v1/images/icon_minipost.gif" class="icon1 hide-for-print" alt="">
+					<a class="p-link small" href="viewtopic.php?p=89462023#89462023">10-Авг-26 14:59</a>
+				</span>
+												<span class="posted_since hide-for-print">(спустя 13 дней)</span>
+							</p>
+
+			<ul class="inlined t-post-buttons hide-for-print" style="float: right; padding: 3px 2px 4px;">
+				
+												<li><a class="txtb" href="posting.php?mode=quote&amp;p=89462023">[Цитировать]</a></li>
+																							</ul>
+			<div class="clear"></div>
+		</div>
+
+		<div class="post_wrap" id="p-41182041-7">
+						<div class="post_body" id="p-89462023" data-ext_link_data='{"p":89462023,"t":6812335,"f":1649,"u":23777153}'>
+								Just use tor browser&#129315;							</div><!--/post_body-->
+
+			
+					</div><!--/post_wrap-->
+
+		
+	</td>
+</tr>
+<tr>
+	<td class="poster_btn td3 hide-for-print">
+
+				<div style="padding: 2px 6px 4px;" class="post_btn_2">
+			<a class="txtb" href="profile.php?mode=viewprofile&amp;u=23777153">[Профиль]</a>&nbsp;
+			<a class="txtb" href="privmsg.php?mode=post&amp;u=23777153">[ЛС]</a>&nbsp;
+					</div>
+		
+	</td>
+</tr>
+</tbody>
+
+
+
+
+<tbody id="post_89497203" class="row2">
+<tr>
+	<td class="poster_info td1 hide-for-print">
+		<a id="89497203"></a>
+		
+		
+				<p class="nick " title="Вставить выделенный кусок сообщения" onclick="bbcode.onclickPoster('Akamiblade129_7', '89497203');">
+			<a href="#" onclick="return false;">Akamiblade12<wbr>9_7</a>
+		</p>
+		
+		
+								<p class="joined"><em>Стаж:</em> 2 года 1 месяц</p>		<p class="posts"><em>Сообщений:</em> 1</p>				<p class="flag"><img src="https://static.rutracker.cc/flags/143.gif" class="poster-flag" alt="flag" title="Россия"></p>
+		
+		
+			</td>
+	<td class="message td2" rowspan="2">
+
+		<div class="post_head">
+			<p class="post-time">
+								<span class="hl-scrolled-to-wrap">
+					<span class="show-for-print bold">Akamiblade12<wbr>9_7 &middot; </span>
+					<img src="https://static.rutracker.cc/templates/v1/images/icon_minipost.gif" class="icon1 hide-for-print" alt="">
+					<a class="p-link small" href="viewtopic.php?p=89497203#89497203">20-Авг-26 14:51</a>
+				</span>
+												<span class="posted_since hide-for-print">(спустя 9 дней)</span>
+							</p>
+
+			<ul class="inlined t-post-buttons hide-for-print" style="float: right; padding: 3px 2px 4px;">
+				
+												<li><a class="txtb" href="posting.php?mode=quote&amp;p=89497203">[Цитировать]</a></li>
+																							</ul>
+			<div class="clear"></div>
+		</div>
+
+		<div class="post_wrap" id="p-41182041-8">
+						<div class="post_body" id="p-89497203" data-ext_link_data='{"p":89497203,"t":6812335,"f":1649,"u":52293807}'>
+								<div class="q-wrap">
+<div class="q-head"><span><b>dzoxar</b> писал(а):</span></div>
+<div class="q"><u class="q-post">89462023</u>Just use tor browser&#129315;</div>
+</div>
+You know Tor is blocked in some countries right? Even with bridges. So you'll need a VPN to use Tor anyway							</div><!--/post_body-->
+
+			
+					</div><!--/post_wrap-->
+
+		
+	</td>
+</tr>
+<tr>
+	<td class="poster_btn td3 hide-for-print">
+
+				<div style="padding: 2px 6px 4px;" class="post_btn_2">
+			<a class="txtb" href="profile.php?mode=viewprofile&amp;u=52293807">[Профиль]</a>&nbsp;
+			<a class="txtb" href="privmsg.php?mode=post&amp;u=52293807">[ЛС]</a>&nbsp;
+					</div>
+		
+	</td>
+</tr>
+</tbody>
+
+
+
+
+<tbody id="post_89645343" class="row1">
+<tr>
+	<td class="poster_info td1 hide-for-print">
+		<a id="89645343"></a>
+		
+		
+				<p class="nick " title="Вставить выделенный кусок сообщения" onclick="bbcode.onclickPoster('savoy92', '89645343');">
+			<a href="#" onclick="return false;">savoy92</a>
+		</p>
+		
+		
+								<p class="joined"><em>Стаж:</em> 8 месяцев</p>		<p class="posts"><em>Сообщений:</em> 1</p>				<p class="flag"><img src="https://static.rutracker.cc/flags/27.gif" class="poster-flag" alt="flag" title="Болгария"></p>
+		
+		
+			</td>
+	<td class="message td2" rowspan="2">
+
+		<div class="post_head">
+			<p class="post-time">
+								<span class="hl-scrolled-to-wrap">
+					<span class="show-for-print bold">savoy92 &middot; </span>
+					<img src="https://static.rutracker.cc/templates/v1/images/icon_minipost.gif" class="icon1 hide-for-print" alt="">
+					<a class="p-link small" href="viewtopic.php?p=89645343#89645343">30-Сен-26 11:08</a>
+				</span>
+												<span class="posted_since hide-for-print">(спустя 1 месяц 9 дней)</span>
+							</p>
+
+			<ul class="inlined t-post-buttons hide-for-print" style="float: right; padding: 3px 2px 4px;">
+				
+												<li><a class="txtb" href="posting.php?mode=quote&amp;p=89645343">[Цитировать]</a></li>
+																							</ul>
+			<div class="clear"></div>
+		</div>
+
+		<div class="post_wrap" id="p-41182041-9">
+						<div class="post_body" id="p-89645343" data-ext_link_data='{"p":89645343,"t":6812335,"f":1649,"u":54624708}'>
+								<div class="q-wrap">
+<div class="q-head"><span><b>dzoxar</b> писал(а):</span></div>
+<div class="q"><u class="q-post">89462023</u>Just use tor browser&#129315;</div>
+</div>
+Tor browser is not safe for torrenting, they even state it on their website. Only way is to hide your entire internet connection with VPN.							</div><!--/post_body-->
+
+			
+					</div><!--/post_wrap-->
+
+		
+	</td>
+</tr>
+<tr>
+	<td class="poster_btn td3 hide-for-print">
+
+				<div style="padding: 2px 6px 4px;" class="post_btn_2">
+			<a class="txtb" href="profile.php?mode=viewprofile&amp;u=54624708">[Профиль]</a>&nbsp;
+			<a class="txtb" href="privmsg.php?mode=post&amp;u=54624708">[ЛС]</a>&nbsp;
+					</div>
+		
+	</td>
+</tr>
+</tbody>
+
+
+
+
+<tbody id="post_89772021" class="row2">
+<tr>
+	<td class="poster_info td1 hide-for-print">
+		<a id="89772021"></a>
+		
+		
+				<p class="nick " title="Вставить выделенный кусок сообщения" onclick="bbcode.onclickPoster('vitaly281207', '89772021');">
+			<a href="#" onclick="return false;">vitaly281207<wbr></a>
+		</p>
+		
+		
+								<p class="joined"><em>Стаж:</em> 16 лет 11 месяцев</p>		<p class="posts"><em>Сообщений:</em> 1</p>				<p class="flag"><img src="https://static.rutracker.cc/flags/143.gif" class="poster-flag" alt="flag" title="Россия"></p>
+		
+		
+			</td>
+	<td class="message td2" rowspan="2">
+
+		<div class="post_head">
+			<p class="post-time">
+								<span class="hl-scrolled-to-wrap">
+					<span class="show-for-print bold">vitaly281207<wbr> &middot; </span>
+					<img src="https://static.rutracker.cc/templates/v1/images/icon_minipost_new.gif" class="icon1 hide-for-print" alt="">
+					<a class="p-link small" href="viewtopic.php?p=89772021#89772021">30-Окт-26 11:54</a>
+				</span>
+												<span class="posted_since hide-for-print">(спустя 1 месяц)</span>
+							</p>
+
+			<ul class="inlined t-post-buttons hide-for-print" style="float: right; padding: 3px 2px 4px;">
+				
+												<li><a class="txtb" href="posting.php?mode=quote&amp;p=89772021">[Цитировать]</a></li>
+																							</ul>
+			<div class="clear"></div>
+		</div>
+
+		<div class="post_wrap" id="p-41182041-10">
+						<div class="post_body" id="p-89772021" data-ext_link_data='{"p":89772021,"t":6812335,"f":1649,"u":13938812}'>
+								Amnezia WG was bloked. I use Megafon provider. Tryed to start VPN from VPS in Netherlands							</div><!--/post_body-->
+
+			
+					</div><!--/post_wrap-->
+
+		
+	</td>
+</tr>
+<tr>
+	<td class="poster_btn td3 hide-for-print">
+
+				<div style="padding: 2px 6px 4px;" class="post_btn_2">
+			<a class="txtb" href="profile.php?mode=viewprofile&amp;u=13938812">[Профиль]</a>&nbsp;
+			<a class="txtb" href="privmsg.php?mode=post&amp;u=13938812">[ЛС]</a>&nbsp;
+					</div>
+		
+	</td>
+</tr>
+</tbody>
+
+
+
+</table><!--/topic_main-->
+
+
+
+<form id="post-msg-form" method="post" action="posting.php?mode=reply&amp;t=6812335" name="post" class="tokenized">
+	<input type="hidden" name="mode" value="reply">
+	<input type="hidden" name="t" value="6812335">
+
+	<table class="topic w100 hide-for-print">
+	<tr>
+		<th class="thHead">Быстрый ответ</th>
+	</tr>
+	<tr>
+		<td class="row2 quick-reply">
+			<script>
+ajax.bbcode2html = function (text, preview_box_id) {
+	ajax.exec({
+		action: 'bbcode2html',
+		text: text,
+		resultElementId: preview_box_id,
+	});
+};
+ajax.callback.bbcode2html = function (data) {
+	var $preview = $('#' + data.resultElementId);
+	var $editor = $('#ped-editor');
+	var editor_height = Math.max(100, $editor.outerHeight(true));
+	var win_height = $(window).height();
+	var max_prev_height = Math.max(290, win_height - editor_height - 8);
+	$preview.html(data.html).show();
+	BB.initPost('#' + data.resultElementId);
+	if (BB.hasET()) {
+		ET.initPoster($preview);
+	}
+	if ($preview[0].scrollHeight >= max_prev_height) {
+		$preview.css({ 'height': Math.round(max_prev_height) + 'px' });
+	} else {
+		$preview.css({ 'height': 'auto' });
+	}
+	var preview_rect = $preview[0].getBoundingClientRect();
+	var editor_rect = $editor[0].getBoundingClientRect();
+	if (preview_rect.top < 0 || editor_rect.bottom > win_height) {
+		var offset = (BB.hasET()) ? -28 : -6;
+		$.scrollTo($preview, { offset: offset });
+	}
+};
+$(function () {
+	$('#p-quick-preview-btn').on('click', function () {
+		ajax.bbcode2html($('#post-textarea').val().to1251(), 'p-quick-preview-box');
+	});
+});
+</script>
+
+<div id="p-quick-preview-box" class="p-quick-preview-box post_body wbr row1 clearfix" style="display: none;"></div>
+
+<div id="ped-editor" class="ped-editor input-buttons">
+	<div id="ped-editor-buttons" class="ped-editor-buttons">
+		<div class="ped-buttons-row">
+			<select name="fontFace">
+				<option value="-1" selected="selected">Шрифт:</option>
+				<option class="post-font-serif1 em" value="serif1">Georgia</option>
+				<option class="post-font-serif2" value="serif2">&nbsp;Palatino</option>
+
+				<option class="post-font-sans1 em" value="sans1">Arial</option>
+				<option class="post-font-sans2" value="sans2">&nbsp;Trebuchet MS</option>
+				<option class="post-font-sans3" value="sans3">&nbsp;Segoe UI</option>
+
+				<option class="post-font-mono1 em" value="mono1">Monospaced</option>
+				<option class="post-font-mono2" value="mono2">&nbsp;Consolas</option>
+
+				<option class="post-font-cursive1 em" value="cursive1">Comic Sans MS</option>
+
+				<option class="post-font-impact" value="impact">Impact</option>
+			</select>
+			<select name="codeColor" class="text_color">
+				<option style="color: black; background: #fff;" value="black" selected="selected">Цвет шрифта:</option>
+				<option style="color: darkred;" value="darkred">&nbsp;Тёмно-красный</option>
+				<option style="color: brown;" value="brown">&nbsp;Коричневый</option>
+				<option style="color: #996600;" value="#996600">&nbsp;Оранжевый</option>
+				<option style="color: red;" value="red">&nbsp;Красный</option>
+				<option style="color: #993399;" value="#993399">&nbsp;Фиолетовый</option>
+				<option style="color: green;" value="green">&nbsp;Зелёный</option>
+				<option style="color: darkgreen;" value="darkgreen">&nbsp;Тёмно-Зелёный</option>
+				<option style="color: gray;" value="gray">&nbsp;Серый</option>
+				<option style="color: olive;" value="olive">&nbsp;Оливковый</option>
+				<option style="color: blue;" value="blue">&nbsp;Синий</option>
+				<option style="color: darkblue;" value="darkblue">&nbsp;Тёмно-синий</option>
+				<option style="color: indigo;" value="indigo">&nbsp;Индиго</option>
+				<option style="color: #006699;" value="#006699">&nbsp;Тёмно-Голубой</option>
+			</select>
+			<select name="codeSize" class="text_size">
+				<option value="12" selected="selected">Размер:</option>
+				<option value="10" class="em">Маленький</option>
+				<option value="11">&nbsp;size=11</option>
+				<option value="12" class="em" disabled="disabled">Обычный</option>
+				<option value="14">&nbsp;size=14</option>
+				<option value="16">&nbsp;size=16</option>
+				<option value="18" class="em">Большой</option>
+				<option value="20">&nbsp;size=20</option>
+				<option value="22">&nbsp;size=22</option>
+				<option value="24" class="em">Огромный</option>
+			</select>
+			<select name="align">
+				<option value="-1" selected="selected">Выравнивание:&nbsp;</option>
+				<option value="left">По левому краю</option>
+				<option value="right">По правому краю</option>
+				<option value="center">По центру</option>
+				<option value="justify">По ширине</option>
+			</select>
+			<select name="imgOpt">
+				<option value="-1" selected="selected">Картинка:&nbsp;</option>
+				<option value="left">Слева</option>
+				<option value="right">Справа</option>
+				<option value="10">10% экрана</option>
+				<option value="15">15%</option>
+				<option value="20">20%</option>
+				<option value="25">25%</option>
+				<option value="30">30%</option>
+				<option value="40">40%</option>
+				<option value="50">50%</option>
+				<option value="60">60%</option>
+				<option value="1em">По высоте строки</option>
+			</select>
+			<input type="button" value="&para;" name="codeBR" title="Новая строка" style="width: 30px;">
+			<input type="button" value="&#8667;" name="codeIndent" title="Отступ" style="width: 30px;">
+			<input type="button" value="pre" name="codePre" title="Форматированный текст" style="width: 40px;">
+			<input type="button" value="box" name="codeBox" title="Рамка" style="width: 40px;">
+			<input type="button" value="nfo" name="codeNfo" title="NFO" style="width: 40px;">
+			<input type="button" value="1-L" name="codeOneLine" title="В одну строку" style="width: 30px;">
+		</div>
+		<div class="ped-buttons-row">
+			<input type="button" value=" B " name="codeB" title="Жирный (Ctrl+B)" style="font-weight: bold; width: 30px;">
+			<input type="button" value=" i " name="codeI" title="Курсив (Ctrl+I)" style="width: 30px; font-style: italic;">
+			<input type="button" value=" u " name="codeU" title="Подчеркнутый (Ctrl+U)" style="width: 30px; text-decoration: underline;">
+			<input type="button" value=" S " name="codeS" title="Перечеркнутый" style="width: 30px; text-decoration: line-through;">
+			&nbsp;
+			<input type="button" value="Цитата" name="codeQuote" title="Цитата (Ctrl+Q)" style="width: 70px;">
+			<input type="button" value="Картинка" name="codeImg" title="Картинка (Ctrl+R)" style="width: 70px;">
+			<input type="button" value="Ссылка" name="codeUrl" title="Ссылка (Ctrl+Y) Пример: [url=http://...]текст[/url]" style="width: 70px;"><input type="hidden" name="codeUrl2">
+			&nbsp;
+			<input type="button" value="Список" name="codeList" title="Список (Ctrl+L)" style="width: 70px;">
+			<input type="button" value="1." name="codeOpt" title="Элемент списка (Ctrl+0)" style="width: 30px;">
+			&nbsp;
+			<input type="button" value="&#8212;" name="codeHR" title="Горизонтальная линия (Ctrl+8)" style="font-weight: bold; width: 30px;">
+			<input type="button" value="Код" name="codeCode" title="Код (Ctrl+K)" style="width: 60px;">
+			<input type="button" value="Спойлер" name="codeSpoiler" title="Спойлер (Ctrl+S)" style="width: 80px;">
+			<input type="button" value="Цитир. выделен." name="quoteselected" title="Цитировать выделенный текст" style="width: 120px;" onclick="bbcode.onclickQuoteSel();">
+			&nbsp;
+			<input type="button" value="x" title="Очистить окно ввода" style="width: 25px;" onclick="$('#post-textarea').val('').focus();">
+		</div>
+	</div>
+
+	<div>
+		<textarea
+			id="post-textarea"
+			class="editor"
+			name="message"
+			rows="12"
+			cols="92"
+					></textarea>
+	</div>
+
+	
+	
+	<div id="ped-submit-buttons" class="ped-buttons-row ped-submit-buttons" style="display: none;">
+		<input id="submit-mode" name="submit_mode" type="hidden" value="">
+		<input id="p-ext-preview-btn" type="button" title="Расширенное редактирование" value="Расшир. редактир."  >
+		<input id="p-quick-preview-btn" type="button" title="Shift+Enter" value="Предв. просмотр" accesskey="p">
+		<input id="post-submit-btn" type="button" title="Ctrl+Enter" class="bold" value="Отправить" accesskey="s">
+	</div>
+		<div id="post-js-warn">Для отправки сообщений необходимo включить JavaScript</div>
+</div>
+
+<script>
+window.bbcode = new BBCode(document.post.message);
+//@formatter:off
+bbcode.addTag('codeB', 'b', null, 'B');
+bbcode.addTag('codeI', 'i', null, 'I');
+bbcode.addTag('codeU', 'u', null, 'U');
+bbcode.addTag('codeS', 's', null, '');
+
+bbcode.addTag('codeQuote', 'quote', null,   'Q', true);
+bbcode.addTag('codeImg',   'img',   null,   'R');
+bbcode.addTag('codeUrl',   'url=',  '/url', 'Y');
+bbcode.addTag('codeUrl2',  'url=',  '/url', 'W');
+
+bbcode.addTag('codeHR',      'hr',      '',   '8');
+bbcode.addTag('codeList',    'list',    null, 'L', true);
+bbcode.addTag('codeSpoiler', 'spoiler', null, 'S', true);
+bbcode.addTag('codeCode',    'code',    null, 'K', true);
+bbcode.addTag('codeOneLine', 'oneline', null, '', true);
+
+bbcode.addTag('codeBR',    'br',         '',     '');
+bbcode.addTag('codePre',   'pre',        null,   '', true);
+bbcode.addTag('codeNfo',   'nfo',        null,   '', true);
+bbcode.addTag('codeIndent','indent',     null,   '', true);
+bbcode.addTag('codeBox',   'box',        null,   '');
+
+bbcode.addTag('fontFace',  function(e) { var v=e.value; e.selectedIndex=0; return 'font='+v; }, '/font');
+bbcode.addTag('codeColor', function(e) { var v=e.value; e.selectedIndex=0; return 'color='+v; }, '/color');
+bbcode.addTag('codeSize',  function(e) { var v=e.value; e.selectedIndex=0; return 'size='+v; }, '/size');
+bbcode.addTag('align',     function(e) { var v=e.value; e.selectedIndex=0; return 'align='+v; }, '/align');
+bbcode.addTag('imgOpt',    function(e) { var v=e.value; e.selectedIndex=0; return 'img='+v; }, '/img');
+//@formatter:on
+bbcode.addTag('codeOpt', '*', '', '0', function (text) {
+	return text.split(/\r?\n/).map(function (str, i) {
+		return !i ? str : '[*]' + str;
+	}).join('\n');
+});
+
+$(function () {
+	$('#post-msg-form').on('submit', function () {
+		var inQuickReply = $('.quick-reply').length;
+		if (!$('#submit-mode').val()) {
+			return false;
+		}
+		if ($('#post-textarea').val().trim().length < 2) {
+			if (!inQuickReply) {
+				return bb_alert('Вы должны ввести текст сообщения');
+			}
+		}
+		if ($('#post-msg-subj').length && $('#post-msg-subj').val().trim().length < 2) {
+			return bb_alert('Вы должны указать заголовок');
+		}
+				$('#post-submit-btn').prop({ disabled: true });
+	});
+	$('#post-submit-btn').on('click', function (e) {
+		return submit_post(e);
+	});
+	$('#p-ext-preview-btn').on('click', function (e) {
+		return preview_post(e);
+	});
+	$('#post-textarea').on('keypress', function (e) {
+		if (e.which == 10 || e.which == 13 /* Enter */) {
+			if (e.shiftKey) {
+				e.preventDefault();
+								$('#p-quick-preview-btn').click();
+							} else if (e.ctrlKey) {
+				submit_post(e);
+			}
+		}
+	});
+	$('#post-js-warn').hide();
+	$('#ped-submit-buttons').show();
+	$('#post-submit-btn').prop({ disabled: false });
+});
+
+function submit_post(e) {
+		$('#submit-mode').val('submit');
+	$('#post-msg-form').submit();
+}
+
+function preview_post() {
+	$('#submit-mode').val('preview');
+	$('#post-msg-form').submit();
+}
+</script>
+		</td>
+	</tr>
+		</table>
+
+</form>
+
+<table class="topic hide-for-print">
+<tr>
+	<td class="catBottom med">
+		&nbsp;
+	</td>
+</tr>
+</table>
+
+<table class="w100 hide-for-print" style="padding-top: 2px;">
+<tr>
+	<td class="vTop">
+		<a href="posting.php?mode=reply&amp;t=6812335"><img src="https://static.rutracker.cc/templates/v1/images/reply.gif" alt="Ответить"></a>
+	</td>
+	<td class="nav w100" style="padding-left: 8px;">
+		<a href="index.php">Главная</a>
+		<em>&raquo;</em> <a href="index.php?c=36">ОБХОД БЛОКИРОВОК</a>
+				<em>&raquo;</em> <a href="viewforum.php?f=1649">VPN-сервисы</a>
+	</td>
+</tr>
+</table>
+
+<div class="bottom_info hide-for-print">
+
+	<div class="tRight">
+		<span id="jumpbox-wrap"></span>
+	</div>
+
+	<table class="w100">
+	<tr>
+				<td class="tRight med vTop">
+					</td>
+	</tr>
+	</table>
+
+</div><!--/bottom_info-->
+
+
+
+				</div><!--/main_content_wrap-->
+			</td><!--/main_content-->
+
+		</tr>
+		</table>
+	</div><!--/page_content-->
+
+	<!--page_footer-->
+	<div id="page_footer" class="hide-for-print">
+
+		
+		<div class="clear"></div>
+
+		<nav id="footer-info-links">
+			<div>
+	<a href="info.php?show=user_agreement" rel="nofollow">Условия использования</a>
+	&middot;
+	<a href="info.php?show=advert" rel="nofollow">Реклама на сайте</a>
+	&middot;
+	<a href="info.php?show=copyright_holders" rel="nofollow">Для правообладателей</a>
+	&middot;
+	<a href="info.php?show=press" rel="nofollow">Для прессы</a>
+	&middot;
+	<a href="viewtopic.php?t=2234744">Для провайдеров</a>
+	&middot;
+	<a href="https://rutracker.wiki">Торрентопедия</a>
+</div>
+<div>
+	<a href="viewtopic.php?t=1045"><b>Правила</b></a>
+	&middot;
+	<a href="/go/8" rel="nofollow">Кому задать вопрос</a>
+	&middot;
+	<a href="viewforum.php?f=1538">Авторские раздачи</a>
+	&middot;
+	<a href="viewforum.php?f=1289">Конкурсы</a>
+	&middot;
+	<a href="viewforum.php?f=2332">Новости &quot;Хранителей&quot; и &quot;Антикваров&quot;</a>
+	&middot;
+	<a href="#" onclick="return post2url('index.php', {rand_rel: 1});" rel="nofollow">Случайная раздача</a>
+</div>
+		</nav>
+
+		
+		<div class="footer-bottom-links">
+			<ul class="inlined middot-separated">
+				<li><a href="groupcp.php?g=104792" rel="nofollow" target="_blank">Администрация</a></li>
+<li><a href="groupcp.php?g=104787" rel="nofollow" target="_blank">Модераторы</a></li>
+<li><a href="groupcp.php?g=104841" rel="nofollow" target="_blank">Тех. помощь</a></li>
+<li><a href="https://t.me/rutracker_news" rel="nofollow" target="_blank">Telegram-канал</a></li>
+			</ul>
+			<div class="wide">
+					<script>
+	$(function () {
+		var title = "[VPN] How to torrent safely with Amnezia VPN";
+		var src = "https://counter.yadro.ru/hit?t44.1;r" + encodeURIComponent(document.referrer) +
+			((typeof (screen) == "undefined") ? "" : ";s" + screen.width + "*" + screen.height + "*" + (screen.colorDepth ? screen.colorDepth : screen.pixelDepth)) +
+			";u" + encodeURIComponent(document.URL) + ";h" + encodeURIComponent(title.substring(0, 80)) + ";" + Math.random();
+		$('<img src="' + src + '" alt="">').on('load', function () {
+			$('#liveinternet').append(this);
+		});
+	});
+	</script>
+	<a id="liveinternet" href="https://www.liveinternet.ru/stat/rutracker.org/index.html?lang=ru" target="_blank"></a>
+			</div>
+			<ul class="inlined middot-separated">
+																							</ul>
+		</div>
+
+	</div><!--/page_footer-->
+</div><!--/page_container-->
+
+
+<div id="ajax-loading"><b>Loading...</b></div>
+<div id="ajax-error"><b>Error</b></div>
+<style>
+#bb-alert-box {
+	width: auto;
+	max-width: 800px;
+	line-height: 18px;
+	display: none;
+}
+#bb-alert-msg {
+	min-width: 400px;
+	max-height: 400px;
+	margin: 50px 20px;
+	padding: 10px;
+	overflow: auto;
+	text-align: center;
+}
+.bb-alert-err {
+	color: #7E0000;
+	background: #FFEEEE;
+	box-shadow: 0 0 20px #B85353;
+	font-weight: bold;
+}
+</style>
+<div id="bb-alert-box">
+	<div id="bb-alert-msg"></div>
+</div>
+<div id="modal-blocker"></div>
+
+<script>
+$(function () {
+	if (!BB.hasET() && BB.getUrlParam('view') !== 'print') {
+		BB.navbar.init();
+	}
+});
+</script>
+<div id="nav-panel" class="nav-hidden-arrow hide-for-print">
+	<div id="nav-up" class="nav-btn" title="Вверх">
+		<span class="nav-icon"></span>
+	</div>
+	<div id="nav-settings" class="nav-btn">
+		<span class="nav-icon" title="Настройки"></span>
+		<ul id="nav-opt-menu">
+			<li class="nav-event" data-event="click">Показывать по клику</li>
+			<li class="nav-event" data-event="mouseenter">Показывать по наведению</li>
+		</ul>
+	</div>
+	<div id="nav-down" class="nav-btn" title="Вниз">
+		<span class="nav-icon"></span>
+	</div>
+	<div class="nav-hidden-overlay"></div>
+</div>
+
+		</div><!--/body_container-->
+	<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a5af2c8e8f410cc3',t:'MTc5NDc1NTMzNQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a5af2c8e8f410cc3',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body></html>
