@@ -102,6 +102,9 @@ class RutrackerLoginWindow(
         builder.setProgressHandler { state, percent -> onProgress(state, percent) }
         builder.cefSettings.windowless_rendering_enabled = false
         builder.cefSettings.user_agent = USER_AGENT
+        // Alloy runtime instead of the default chrome runtime: the chrome runtime
+        // shows a "Chromium terms of service" (EULA) window that blocks the login page.
+        builder.addJcefArgs("--runtime-style=alloy", "--no-first-run")
         return builder.build()
     }
 
