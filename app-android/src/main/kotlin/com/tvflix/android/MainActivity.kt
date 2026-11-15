@@ -4,6 +4,8 @@ import android.os.Bundle
 import android.os.StatFs
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.tv.material3.MaterialTheme
 import com.tvflix.android.player.TorrServePreloadOpener
 import com.tvflix.ui.TvFlixApp
@@ -23,14 +25,18 @@ class MainActivity : ComponentActivity() {
         SearchViewModel(repository = dependencies.catalogRepository)
     }
     private val settingsViewModel by lazy {
-        SettingsViewModel(freeDiskBytes = StatFs(dependencies.cacheDir.absolutePath).availableBytes)
+        SettingsViewModel(
+            freeDiskBytes = StatFs(dependencies.cacheDir.absolutePath).availableBytes,
+            initialSourceSettings = dependencies.sourceSettings,
+            accessChecker = dependencies::checkRutrackerAccess
+        )
     }
     private val playbackViewModel by lazy {
         PlaybackViewModel(
             engine = dependencies.engineRepository,
             player = dependencies.player,
             preloadOpener = TorrServePreloadOpener(dependencies.engineRepository),
-            magnetResolver = dependencies.catalogRepository::resolveMagnet
+            magnetResolver = dependencies::resolveMagnet
         )
     }
 
@@ -38,6 +44,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme {
+                LaunchedEffect(Unit) {
+                    snapshotFlow { settingsViewModel.state.value.sourceSettings }.collect { settings ->
+                        dependencies.applySourceSettings(settings)
+                        catalogViewModel.selectSource(settings.source)
+                        catalogViewModel.reload()
+                    }
+                }
                 TvFlixApp(
                     catalogViewModel = catalogViewModel,
                     searchViewModel = searchViewModel,

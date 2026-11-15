@@ -15,6 +15,22 @@ object CatalogRepositories {
         )
     }
 
+    /**
+     * GET index.php with the given cookies/UA: true when the page loads (HTTP 2xx)
+     * and shows no Cloudflare challenge markers.
+     */
+    suspend fun checkRutrackerAccess(
+        cookies: Map<String, String>,
+        userAgent: String = DEFAULT_USER_AGENT
+    ): Boolean {
+        val html = try {
+            HttpRutrackerClient(cookies = cookies, userAgent = userAgent).fetchPage("index.php")
+        } catch (error: Exception) {
+            return false
+        }
+        return !html.contains("Just a moment") && !html.contains("cf-chl")
+    }
+
     // cf_clearance is bound to the User-Agent, so it must match the browser the cookies came from.
     private const val DEFAULT_USER_AGENT =
         "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) " +

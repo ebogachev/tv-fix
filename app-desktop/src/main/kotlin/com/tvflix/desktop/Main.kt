@@ -1,13 +1,14 @@
 package com.tvflix.desktop
 
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
-import com.tvflix.catalog.RutorCatalogRepository
 import com.tvflix.engine.TorrServeEngineRepository
 import com.tvflix.ui.TvFlixApp
 import com.tvflix.ui.catalog.CatalogViewModel
@@ -41,13 +42,25 @@ fun main() = application {
             preloadOpener = (dependencies.engineRepository as? TorrServeEngineRepository)
                 ?.let(::TorrServePreloadOpener)
                 ?: NoopPreloadOpener,
-            magnetResolver = { item ->
-                (dependencies.catalogRepository as? RutorCatalogRepository)?.resolveMagnet(item)
-            },
+            magnetResolver = dependencies::resolveMagnet,
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         )
     }
-    val settingsViewModel = remember { SettingsViewModel(dependencies.cacheDir.usableSpace) }
+    val settingsViewModel = remember {
+        SettingsViewModel(
+            freeDiskBytes = dependencies.cacheDir.usableSpace,
+            initialSourceSettings = dependencies.sourceSettings,
+            accessChecker = dependencies::checkRutrackerAccess
+        )
+    }
+
+    LaunchedEffect(Unit) {
+        snapshotFlow { settingsViewModel.state.value.sourceSettings }.collect { settings ->
+            dependencies.applySourceSettings(settings)
+            catalogViewModel.selectSource(settings.source)
+            catalogViewModel.reload()
+        }
+    }
 
     DisposableEffect(Unit) {
         onDispose {

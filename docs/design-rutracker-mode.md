@@ -188,3 +188,5 @@ f=2198 — HD Video, f=4 — Мультфильмы, f=33 — Аниме.
 - Постеры на внешних хостах — Coil как есть, placeholder при ошибке.
 - Android TV без zapret — RuTracker-режим там может не открыться; v2 — прокси.
 - Юридика и sideload — как в базовом документе.
+
+Статус 15.11.2026 (агент 4): wiring реализован — фабрика CatalogRepositories в app-desktop/app-android, персист настроек (properties на desktop, SharedPreferences на Android), горячая смена репозитория через SwitchableCatalogRepository, accessChecker через GET index.php, README с zapret/импортом cookies; осталось — живой E2E-прогон.
