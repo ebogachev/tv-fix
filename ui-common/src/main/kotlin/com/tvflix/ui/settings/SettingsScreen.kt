@@ -8,7 +8,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -20,8 +25,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.dp
-import com.tvflix.ui.details.formatBytes
+import com.tvflix.shared.model.CatalogSource
+import com.tvflix.ui.formatBytes
 import com.tvflix.ui.input.tvActivate
 import com.tvflix.ui.input.tvBack
 
@@ -32,13 +39,18 @@ fun SettingsScreen(
     resolvedCacheBytes: Long,
     onAutoChanged: (Boolean) -> Unit,
     onManualMbChanged: (Int) -> Unit,
+    onSourceChanged: (CatalogSource) -> Unit,
+    onBbDataChanged: (String) -> Unit,
+    onCfClearanceChanged: (String) -> Unit,
+    onUserAgentChanged: (String) -> Unit,
+    onCheckAccess: () -> Unit,
     onBack: () -> Unit
 ) {
     val backFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { backFocus.requestFocus() }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(40.dp).tvBack(onBack),
+        modifier = Modifier.fillMaxSize().padding(40.dp).verticalScroll(rememberScrollState()).tvBack(onBack),
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
         TextButton(
@@ -82,5 +94,96 @@ fun SettingsScreen(
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.primary
         )
+        SourceSection(
+            state = state,
+            onSourceChanged = onSourceChanged,
+            onBbDataChanged = onBbDataChanged,
+            onCfClearanceChanged = onCfClearanceChanged,
+            onUserAgentChanged = onUserAgentChanged,
+            onCheckAccess = onCheckAccess
+        )
+    }
+}
+
+@Composable
+private fun SourceSection(
+    state: SettingsUiState,
+    onSourceChanged: (CatalogSource) -> Unit,
+    onBbDataChanged: (String) -> Unit,
+    onCfClearanceChanged: (String) -> Unit,
+    onUserAgentChanged: (String) -> Unit,
+    onCheckAccess: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Источник каталога", style = MaterialTheme.typography.titleLarge)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            CatalogSource.entries.forEach { source ->
+                val label = if (source == CatalogSource.RUTOR) "Rutor" else "RuTracker"
+                val selected = state.sourceSettings.source == source
+                if (selected) {
+                    Button(onClick = { onSourceChanged(source) }, modifier = Modifier.tvActivate { onSourceChanged(source) }) {
+                        Text(label)
+                    }
+                } else {
+                    TextButton(onClick = { onSourceChanged(source) }, modifier = Modifier.tvActivate { onSourceChanged(source) }) {
+                        Text(label)
+                    }
+                }
+            }
+        }
+        if (state.sourceSettings.source == CatalogSource.RUTRACKER) {
+            Text(
+                "Вставьте cookies из браузера, где выполнен вход на rutracker.org",
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            OutlinedTextField(
+                value = state.sourceSettings.bbData,
+                onValueChange = onBbDataChanged,
+                label = { Text("bb_data") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(0.7f)
+            )
+            OutlinedTextField(
+                value = state.sourceSettings.cfClearance,
+                onValueChange = onCfClearanceChanged,
+                label = { Text("cf_clearance") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(0.7f)
+            )
+            OutlinedTextField(
+                value = state.sourceSettings.userAgent,
+                onValueChange = onUserAgentChanged,
+                label = { Text("User-Agent") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(0.7f)
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Button(
+                    onClick = onCheckAccess,
+                    enabled = state.canCheckAccess,
+                    modifier = Modifier.tvActivate { if (state.canCheckAccess) onCheckAccess() }
+                ) {
+                    Text("Проверить доступ")
+                }
+                when (state.accessCheck) {
+                    AccessCheckState.Checking -> Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp))
+                        Text("Проверка…")
+                    }
+                    AccessCheckState.Success -> Text("Доступ OK", color = MaterialTheme.colorScheme.primary)
+                    AccessCheckState.Failure -> Text(
+                        "Нет доступа — обновите cookies",
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    AccessCheckState.Idle -> Unit
+                }
+            }
+        }
     }
 }

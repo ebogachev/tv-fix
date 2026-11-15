@@ -56,7 +56,9 @@ import coil3.compose.AsyncImage
 import com.tvflix.shared.model.CatalogFilter
 import com.tvflix.shared.model.CatalogGenre
 import com.tvflix.shared.model.CatalogItem
+import com.tvflix.shared.model.CatalogSource
 import com.tvflix.shared.model.ContentType
+import com.tvflix.ui.cardMetaLine
 import com.tvflix.ui.input.tvActivate
 
 private const val GRID_COLUMNS = 4
@@ -129,6 +131,7 @@ private fun CatalogPanel(
     var expandedType by remember { mutableStateOf(state.contentType) }
     var genresExpanded by remember { mutableStateOf(false) }
     var yearsExpanded by remember { mutableStateOf(false) }
+    var expandedForumId by remember(state.contentType, state.source) { mutableStateOf<Int?>(null) }
 
     Column(
         modifier = modifier.verticalScroll(rememberScrollState()),
@@ -155,52 +158,89 @@ private fun CatalogPanel(
                     onLeaveToGrid = onLeaveToGrid,
                     indent = 12.dp
                 )
-                PanelButton(
-                    text = if (genresExpanded) "Жанры ▾" else "Жанры ▸",
-                    selected = state.filter is CatalogFilter.Genre,
-                    onClick = {
-                        genresExpanded = !genresExpanded
-                        yearsExpanded = false
-                    },
-                    onLeaveToGrid = onLeaveToGrid,
-                    indent = 12.dp
-                )
-                if (genresExpanded) {
-                    CatalogGenre.entries.forEach { genre ->
+                if (state.source == CatalogSource.RUTRACKER) {
+                    state.categories.forEach { section ->
+                        val sectionFilter = CatalogFilter.Forum(section.forumId, section.title)
+                        val expanded = expandedForumId == section.forumId
                         PanelButton(
-                            text = genre.displayName,
-                            selected = state.filter == CatalogFilter.Genre(genre.slug),
+                            text = when {
+                                section.children.isEmpty() -> section.title
+                                expanded -> "${section.title} ▾"
+                                else -> "${section.title} ▸"
+                            },
+                            selected = state.filter == sectionFilter ||
+                                section.children.any { state.filter == CatalogFilter.Forum(it.forumId, it.title) },
                             onClick = {
-                                onFilterSelected(CatalogFilter.Genre(genre.slug))
-                                genresExpanded = false
+                                if (section.children.isEmpty()) {
+                                    onFilterSelected(sectionFilter)
+                                } else {
+                                    expandedForumId = if (expanded) null else section.forumId
+                                }
                             },
                             onLeaveToGrid = onLeaveToGrid,
-                            indent = 28.dp
+                            indent = 12.dp
                         )
+                        if (expanded) {
+                            section.children.forEach { child ->
+                                val childFilter = CatalogFilter.Forum(child.forumId, child.title)
+                                PanelButton(
+                                    text = child.title,
+                                    selected = state.filter == childFilter,
+                                    onClick = { onFilterSelected(childFilter) },
+                                    onLeaveToGrid = onLeaveToGrid,
+                                    indent = 28.dp
+                                )
+                            }
+                        }
                     }
-                }
-                PanelButton(
-                    text = if (yearsExpanded) "Годы ▾" else "Годы ▸",
-                    selected = state.filter is CatalogFilter.Year,
-                    onClick = {
-                        yearsExpanded = !yearsExpanded
-                        genresExpanded = false
-                    },
-                    onLeaveToGrid = onLeaveToGrid,
-                    indent = 12.dp
-                )
-                if (yearsExpanded) {
-                    state.years.forEach { year ->
-                        PanelButton(
-                            text = year.toString(),
-                            selected = state.filter == CatalogFilter.Year(year),
-                            onClick = {
-                                onFilterSelected(CatalogFilter.Year(year))
-                                yearsExpanded = false
-                            },
-                            onLeaveToGrid = onLeaveToGrid,
-                            indent = 28.dp
-                        )
+                } else {
+                    PanelButton(
+                        text = if (genresExpanded) "Жанры ▾" else "Жанры ▸",
+                        selected = state.filter is CatalogFilter.Genre,
+                        onClick = {
+                            genresExpanded = !genresExpanded
+                            yearsExpanded = false
+                        },
+                        onLeaveToGrid = onLeaveToGrid,
+                        indent = 12.dp
+                    )
+                    if (genresExpanded) {
+                        CatalogGenre.entries.forEach { genre ->
+                            PanelButton(
+                                text = genre.displayName,
+                                selected = state.filter == CatalogFilter.Genre(genre.slug),
+                                onClick = {
+                                    onFilterSelected(CatalogFilter.Genre(genre.slug))
+                                    genresExpanded = false
+                                },
+                                onLeaveToGrid = onLeaveToGrid,
+                                indent = 28.dp
+                            )
+                        }
+                    }
+                    PanelButton(
+                        text = if (yearsExpanded) "Годы ▾" else "Годы ▸",
+                        selected = state.filter is CatalogFilter.Year,
+                        onClick = {
+                            yearsExpanded = !yearsExpanded
+                            genresExpanded = false
+                        },
+                        onLeaveToGrid = onLeaveToGrid,
+                        indent = 12.dp
+                    )
+                    if (yearsExpanded) {
+                        state.years.forEach { year ->
+                            PanelButton(
+                                text = year.toString(),
+                                selected = state.filter == CatalogFilter.Year(year),
+                                onClick = {
+                                    onFilterSelected(CatalogFilter.Year(year))
+                                    yearsExpanded = false
+                                },
+                                onLeaveToGrid = onLeaveToGrid,
+                                indent = 28.dp
+                            )
+                        }
                     }
                 }
             }
@@ -359,7 +399,13 @@ internal fun PosterGrid(
                         color = Color.LightGray,
                         style = MaterialTheme.typography.bodySmall
                     )
-                    Text("Сиды: ${item.seeds}", color = Color(0xFF8DD68C))
+                    Text(
+                        cardMetaLine(item),
+                        color = Color(0xFF8DD68C),
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }

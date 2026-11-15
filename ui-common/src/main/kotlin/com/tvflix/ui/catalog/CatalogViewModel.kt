@@ -2,8 +2,10 @@ package com.tvflix.ui.catalog
 
 import com.tvflix.shared.catalog.CatalogRepository
 import com.tvflix.shared.mock.MockCatalogRepository
+import com.tvflix.shared.model.CatalogCategory
 import com.tvflix.shared.model.CatalogFilter
 import com.tvflix.shared.model.CatalogItem
+import com.tvflix.shared.model.CatalogSource
 import com.tvflix.shared.model.ContentType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -18,8 +20,10 @@ import kotlinx.coroutines.launch
 
 data class CatalogUiState(
     val contentType: ContentType = ContentType.MOVIE,
+    val source: CatalogSource = CatalogSource.RUTOR,
     val filter: CatalogFilter = CatalogFilter.New,
     val years: List<Int> = emptyList(),
+    val categories: List<CatalogCategory> = emptyList(),
     val items: List<CatalogItem> = emptyList(),
     val page: Int = 0,
     val hasNext: Boolean = true,
@@ -63,9 +67,26 @@ class CatalogViewModel(
 
     fun selectContentType(type: ContentType) {
         if (type == state.value.contentType) return
-        mutableState.value = state.value.copy(contentType = type, filter = CatalogFilter.New)
+        mutableState.value = state.value.copy(
+            contentType = type,
+            filter = CatalogFilter.New,
+            categories = loadCategories(state.value.source, type)
+        )
         reload()
     }
+
+    fun selectSource(source: CatalogSource) {
+        if (source == state.value.source) return
+        mutableState.value = state.value.copy(
+            source = source,
+            filter = CatalogFilter.New,
+            categories = loadCategories(source, state.value.contentType)
+        )
+        reload()
+    }
+
+    private fun loadCategories(source: CatalogSource, type: ContentType): List<CatalogCategory> =
+        if (source == CatalogSource.RUTRACKER) repository.categories(type) else emptyList()
 
     fun selectFilter(filter: CatalogFilter) {
         if (filter == state.value.filter) return

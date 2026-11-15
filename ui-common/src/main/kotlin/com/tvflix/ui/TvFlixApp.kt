@@ -31,6 +31,7 @@ fun TvFlixApp(
     val catalogState by catalogViewModel.state.collectAsState()
     val searchState by searchViewModel.state.collectAsState()
     val screen by navigationViewModel.screen.collectAsState()
+    val detailsState by navigationViewModel.detailsState.collectAsState()
     val playbackState by playbackViewModel.state.collectAsState()
     val settingsState by settingsViewModel.state.collectAsState()
     val currentItem = (screen as? AppScreen.Details)?.item ?: navigationViewModel.selectedItem
@@ -58,12 +59,13 @@ fun TvFlixApp(
                     onBack = navigationViewModel::back
                 )
                 is AppScreen.Details -> DetailsScreen(
-                    item = currentScreen.item,
+                    item = detailsState?.item ?: currentScreen.item,
                     playbackState = playbackState,
+                    detailsLoading = detailsState?.isLoadingDetails == true,
                     onFileSelected = playbackViewModel::selectFile,
                     onWatch = {
                         playbackViewModel.watch(
-                            item = currentScreen.item,
+                            item = detailsState?.item ?: currentScreen.item,
                             settings = settingsState.settings,
                             freeDiskBytes = settingsState.freeDiskBytes
                         )
@@ -81,6 +83,14 @@ fun TvFlixApp(
                     resolvedCacheBytes = settingsViewModel.resolvedCacheBytes(fileSizeBytes),
                     onAutoChanged = settingsViewModel::setAutoCache,
                     onManualMbChanged = settingsViewModel::setManualCacheMb,
+                    onSourceChanged = { source ->
+                        settingsViewModel.selectSource(source)
+                        catalogViewModel.selectSource(source)
+                    },
+                    onBbDataChanged = settingsViewModel::setBbData,
+                    onCfClearanceChanged = settingsViewModel::setCfClearance,
+                    onUserAgentChanged = settingsViewModel::setUserAgent,
+                    onCheckAccess = settingsViewModel::checkAccess,
                     onBack = { navigationViewModel.back() }
                 )
             }

@@ -5,6 +5,7 @@ import com.tvflix.shared.model.CatalogFilter
 import com.tvflix.shared.model.CatalogGenre
 import com.tvflix.shared.model.CatalogItem
 import com.tvflix.shared.model.CatalogPage
+import com.tvflix.shared.model.CatalogSource
 import com.tvflix.shared.model.ContentType
 import com.tvflix.shared.model.Quality
 import kotlinx.coroutines.CoroutineScope
@@ -102,6 +103,63 @@ class CatalogViewModelTest {
         viewModel.loadNextPage()
         advanceUntilIdle()
         assertEquals(listOf(1, 2), repository.pageRequests)
+    }
+
+    @Test
+    fun `switching to rutracker loads category tree and switching back clears it`() = runTest {
+        val viewModel = CatalogViewModel(scope = testScope())
+        advanceUntilIdle()
+        assertEquals(CatalogSource.RUTOR, viewModel.state.value.source)
+        assertTrue(viewModel.state.value.categories.isEmpty())
+
+        viewModel.selectSource(CatalogSource.RUTRACKER)
+        advanceUntilIdle()
+
+        val rutracker = viewModel.state.value
+        assertEquals(CatalogSource.RUTRACKER, rutracker.source)
+        assertEquals(CatalogFilter.New, rutracker.filter)
+        assertTrue(rutracker.categories.isNotEmpty())
+        assertTrue(rutracker.categories.all { it.children.isNotEmpty() })
+        assertEquals(setOf("Наше кино", "Зарубежное кино"), rutracker.categories.map { it.title }.take(2).toSet())
+
+        viewModel.selectSource(CatalogSource.RUTOR)
+        advanceUntilIdle()
+        assertEquals(CatalogSource.RUTOR, viewModel.state.value.source)
+        assertTrue(viewModel.state.value.categories.isEmpty())
+    }
+
+    @Test
+    fun `changing content type in rutracker mode swaps category tree`() = runTest {
+        val viewModel = CatalogViewModel(scope = testScope())
+        advanceUntilIdle()
+        viewModel.selectSource(CatalogSource.RUTRACKER)
+        advanceUntilIdle()
+        val movieSections = viewModel.state.value.categories.map { it.title }
+
+        viewModel.selectContentType(ContentType.SERIES)
+        advanceUntilIdle()
+
+        val seriesSections = viewModel.state.value.categories.map { it.title }
+        assertTrue(seriesSections.isNotEmpty())
+        assertTrue(movieSections.intersect(seriesSections.toSet()).isEmpty())
+        assertEquals("Русские сериалы", seriesSections.first())
+    }
+
+    @Test
+    fun `selecting forum subsection applies forum filter and loads items`() = runTest {
+        val viewModel = CatalogViewModel(scope = testScope())
+        advanceUntilIdle()
+        viewModel.selectSource(CatalogSource.RUTRACKER)
+        advanceUntilIdle()
+        val subsection = viewModel.state.value.categories.first().children.first()
+
+        viewModel.selectFilter(CatalogFilter.Forum(subsection.forumId, subsection.title))
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertEquals(CatalogFilter.Forum(subsection.forumId, subsection.title), state.filter)
+        assertEquals(10, state.items.size)
+        assertFalse(state.isLoading)
     }
 
     @Test
