@@ -23,8 +23,8 @@ internal object RutrackerParser {
         "(?i)(?:rip|web[- ]?dl|webrip|dvd|blu[- ]?ray|remux|hdtv|cam|telesync|" +
             "\\d{3,4}[pi]|uhd|avc|hevc|x26[45])"
     )
-    private val clockDurationRegex = Regex("^(\\d{1,3}):(\\d{2})(?::(\\d{2}))?$")
-    private val minutesDurationRegex = Regex("(?iu)^\\s*(\\d{1,4})\\s*(?:мин|m)\\b")
+    private val clockDurationRegex = Regex("(\\d{1,3}):(\\d{2})(?::(\\d{2}))?")
+    private val minutesDurationRegex = Regex("(?iu)(\\d{1,4})\\s*(?:мин\\.|мин\\b)")
 
     private val fieldLabels = mapOf(
         "Страна" to "country",
@@ -171,7 +171,7 @@ internal object RutrackerParser {
         }
 
     internal fun parseDuration(value: String): Int? {
-        clockDurationRegex.find(value.trim())?.let { match ->
+        clockDurationRegex.find(value)?.let { match ->
             val hours = match.groupValues[1].toInt()
             val minutes = match.groupValues[2].toInt()
             val seconds = match.groupValues[3].toIntOrNull() ?: 0
@@ -218,10 +218,8 @@ internal object RutrackerParser {
 
     private fun isFieldBoundary(node: Node): Boolean {
         if (node !is Element) return false
-        return node.tagName() == "br" ||
-            node.tagName() == "hr" ||
+        return node.tagName() == "hr" ||
             node.tagName() == "div" ||
-            node.hasClass("post-br") ||
             node.hasClass("post-b")
     }
 }

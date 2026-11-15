@@ -124,14 +124,57 @@ class RutrackerParserTest {
     }
 
     @Test
-    fun toleratesTopicWithoutMediaFields() {
-        // viewtopic-series.html — живой топик без magnet-ссылки и без полей раздачи (гайд по VPN).
+    fun parsesRealSeriesTopicDetails() {
         val details = RutrackerParser.parseTopicDetails(rutrackerFixture("viewtopic-series.html"))
+
+        assertEquals(
+            "magnet:?xt=urn:btih:9C795E6F7419CE75A841D5B8CBFC93ABE4B21297" +
+                "&tr=http%3A%2F%2Fbt4.t-ru.org%2Fann%3Fmagnet",
+            details.magnet
+        )
+        assertEquals(
+            "https://i128.fastpic.org/big/2026/1001/5c/5c8c565fce34db90ec2a9800e36f415c.jpg",
+            details.posterUrl
+        )
+        assertEquals("Полдень", details.title.title)
+        assertNull(details.title.originalTitle)
+        assertEquals(2026, details.year)
+        assertEquals("Россия", details.country)
+        assertEquals(listOf("Фантастика", "триллер"), details.genres)
+        assertEquals(45, details.durationMinutes)
+        assertEquals("Клим Козинский", details.director)
+        assertTrue(details.cast.orEmpty().startsWith("Юрий Колокольников, Максим Матвеев"))
+        assertTrue(
+            details.description.orEmpty()
+                .startsWith("По мотивам романа братьев Стругацких «Жук в муравейнике».")
+        )
+        assertTrue(details.description.orEmpty().contains("спасти всю Землю от катастрофы"))
+        assertEquals("WEBRip 1080p", details.qualityLabel)
+        assertEquals(Quality.FHD_1080, details.quality)
+        assertEquals(
+            ContentType.SERIES,
+            RutrackerParser.detectType(
+                "Полдень / Сезон: 1 / Серии: 1-6 из 6 (Клим Козинский) " +
+                    "[2026, Фантастика, триллер, WEBRip 1080p] + Sub Rus",
+                ContentType.MOVIE
+            )
+        )
+    }
+
+    @Test
+    fun toleratesTopicWithoutMagnetAndMediaFields() {
+        val html = """
+            <html><body>
+            <h1 class="maintitle"><a href="viewtopic.php?t=1">How to torrent safely with Amnezia VPN</a></h1>
+            <div class="post_body">Just some guide text without release fields.</div>
+            </body></html>
+        """.trimIndent()
+
+        val details = RutrackerParser.parseTopicDetails(html)
 
         assertEquals("How to torrent safely with Amnezia VPN", details.title.title)
         assertNull(details.magnet)
-        // Постер-хьюристика берёт первую картинку вне спойлеров — на гайде это скриншот из текста.
-        assertEquals("https://u.cubeupload.com/asdf_sdfsdf/4.png", details.posterUrl)
+        assertNull(details.posterUrl)
         assertNull(details.description)
         assertNull(details.country)
         assertTrue(details.genres.isEmpty())
@@ -215,6 +258,8 @@ class RutrackerParserTest {
         assertEquals(167, RutrackerParser.parseDuration("02:46:43"))
         assertEquals(95, RutrackerParser.parseDuration("01:35:00"))
         assertEquals(45, RutrackerParser.parseDuration("00:45:12"))
+        assertEquals(45, RutrackerParser.parseDuration("~ 00:45:00"))
+        assertEquals(45, RutrackerParser.parseDuration("6 серий по ~ 00:45:00"))
         assertEquals(135, RutrackerParser.parseDuration("135 мин."))
         assertNull(RutrackerParser.parseDuration("неизвестно"))
     }

@@ -240,11 +240,17 @@ class RutrackerCatalogRepositoryTest {
 
     @Test
     fun fallsBackToTorrentFileWhenTopicHasNoMagnet() = runBlocking {
+        val topicWithoutMagnet = """
+            <html><body>
+            <h1 class="maintitle"><a href="viewtopic.php?t=6420808">Раздача без magnet-ссылки</a></h1>
+            <div class="post_body">Описание без ссылки.</div>
+            </body></html>
+        """.trimIndent()
         val client = FakeClient(
             mapOf("viewforum.php?f=1950" to rutrackerFixture("viewforum-movies-hd.html")),
             fallback = { url ->
                 when {
-                    url.startsWith("viewtopic.php") -> rutrackerFixture("viewtopic-series.html")
+                    url.startsWith("viewtopic.php") -> topicWithoutMagnet
                     else -> error("Unexpected URL: $url")
                 }
             }
