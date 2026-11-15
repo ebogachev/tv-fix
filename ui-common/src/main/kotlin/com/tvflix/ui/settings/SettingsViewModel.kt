@@ -39,7 +39,9 @@ data class SettingsUiState(
     val settings: CacheSettings = CacheSettings(),
     val freeDiskBytes: Long,
     val sourceSettings: CatalogSourceSettings = CatalogSourceSettings(),
-    val accessCheck: AccessCheckState = AccessCheckState.Idle
+    val accessCheck: AccessCheckState = AccessCheckState.Idle,
+    val browserLoginMessage: String? = null,
+    val browserLoginIsError: Boolean = false
 ) {
     val canCheckAccess: Boolean
         get() = sourceSettings.source == CatalogSource.RUTRACKER &&
@@ -89,6 +91,26 @@ class SettingsViewModel(
 
     fun setUserAgent(value: String) {
         updateSource(state.value.sourceSettings.copy(userAgent = value.trim()))
+    }
+
+    fun applyBrowserLogin(bbData: String, cfClearance: String, userAgent: String) {
+        mutableState.value = state.value.copy(
+            sourceSettings = state.value.sourceSettings.copy(
+                bbData = bbData.trim(),
+                cfClearance = cfClearance.trim(),
+                userAgent = userAgent.trim().ifBlank { CatalogSourceSettings.DEFAULT_USER_AGENT }
+            ),
+            accessCheck = AccessCheckState.Idle,
+            browserLoginMessage = "Вход выполнен",
+            browserLoginIsError = false
+        )
+    }
+
+    fun setBrowserLoginError(message: String) {
+        mutableState.value = state.value.copy(
+            browserLoginMessage = message,
+            browserLoginIsError = true
+        )
     }
 
     fun checkAccess() {

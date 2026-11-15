@@ -26,7 +26,8 @@ fun TvFlixApp(
     searchViewModel: SearchViewModel = remember { SearchViewModel() },
     navigationViewModel: AppNavigationViewModel = remember { AppNavigationViewModel() },
     playbackViewModel: PlaybackViewModel = remember { PlaybackViewModel() },
-    settingsViewModel: SettingsViewModel = remember { SettingsViewModel() }
+    settingsViewModel: SettingsViewModel = remember { SettingsViewModel() },
+    onBrowserLogin: (() -> Unit)? = null
 ) {
     val catalogState by catalogViewModel.state.collectAsState()
     val searchState by searchViewModel.state.collectAsState()
@@ -92,7 +93,8 @@ fun TvFlixApp(
                     onCfClearanceChanged = settingsViewModel::setCfClearance,
                     onUserAgentChanged = settingsViewModel::setUserAgent,
                     onCheckAccess = settingsViewModel::checkAccess,
-                    onBack = { navigationViewModel.back() }
+                    onBack = { navigationViewModel.back() },
+                    onBrowserLogin = onBrowserLogin
                 )
             }
         }

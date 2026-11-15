@@ -44,7 +44,8 @@ fun SettingsScreen(
     onCfClearanceChanged: (String) -> Unit,
     onUserAgentChanged: (String) -> Unit,
     onCheckAccess: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onBrowserLogin: (() -> Unit)? = null
 ) {
     val backFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { backFocus.requestFocus() }
@@ -100,7 +101,8 @@ fun SettingsScreen(
             onBbDataChanged = onBbDataChanged,
             onCfClearanceChanged = onCfClearanceChanged,
             onUserAgentChanged = onUserAgentChanged,
-            onCheckAccess = onCheckAccess
+            onCheckAccess = onCheckAccess,
+            onBrowserLogin = onBrowserLogin
         )
     }
 }
@@ -112,7 +114,8 @@ private fun SourceSection(
     onBbDataChanged: (String) -> Unit,
     onCfClearanceChanged: (String) -> Unit,
     onUserAgentChanged: (String) -> Unit,
-    onCheckAccess: () -> Unit
+    onCheckAccess: () -> Unit,
+    onBrowserLogin: (() -> Unit)? = null
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Источник каталога", style = MaterialTheme.typography.titleLarge)
@@ -132,10 +135,35 @@ private fun SourceSection(
             }
         }
         if (state.sourceSettings.source == CatalogSource.RUTRACKER) {
-            Text(
-                "Вставьте cookies из браузера, где выполнен вход на rutracker.org",
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            if (onBrowserLogin != null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Button(
+                        onClick = onBrowserLogin,
+                        modifier = Modifier.tvActivate { onBrowserLogin() }
+                    ) {
+                        Text("Войти через браузер")
+                    }
+                    state.browserLoginMessage?.let { message ->
+                        Text(
+                            message,
+                            color = if (state.browserLoginIsError) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                Text(
+                    "Или вставьте cookies вручную из браузера, где выполнен вход на rutracker.org",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                Text(
+                    "Вставьте cookies из браузера, где выполнен вход на rutracker.org",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             OutlinedTextField(
                 value = state.sourceSettings.bbData,
                 onValueChange = onBbDataChanged,

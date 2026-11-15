@@ -190,3 +190,5 @@ f=2198 — HD Video, f=4 — Мультфильмы, f=33 — Аниме.
 - Юридика и sideload — как в базовом документе.
 
 Статус 15.11.2026 (агент 4): wiring реализован — фабрика CatalogRepositories в app-desktop/app-android, персист настроек (properties на desktop, SharedPreferences на Android), горячая смена репозитория через SwitchableCatalogRepository, accessChecker через GET index.php, README с zapret/импортом cookies; осталось — живой E2E-прогон.
+
+Статус 15.11.2026 (окно входа): реализован вход через встроенный браузер JCEF (Chromium, me.friwi:jcefmaven:152.0.6) — app-desktop `com.tvflix.desktop.rutracker.RutrackerLoginWindow`: модальное JCEF-окно на login.php, поллинг CefCookieManager до появления bb_data/bb_session, захват cf_clearance и User-Agent (фиксированный Chrome/152 UA, выставляется через CefSettings.user_agent), нативы в ~/.cache/tv-flix/jcef. В настройках (RUTRACKER) — кнопка «Войти через браузер» (только desktop, ui-common получает onBrowserLogin: (() -> Unit)? = null), ручной ввод cookies сохранён как fallback. Осталось — живой E2E-прогон окна входа пользователем.

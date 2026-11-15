@@ -24,6 +24,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.10.1")
     implementation("org.slf4j:slf4j-simple:2.0.16")
+    implementation("me.friwi:jcefmaven:152.0.6")
 
     testImplementation(kotlin("test"))
 }

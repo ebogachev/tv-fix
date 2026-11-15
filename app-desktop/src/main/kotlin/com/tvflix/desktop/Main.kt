@@ -10,6 +10,7 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.tvflix.engine.TorrServeEngineRepository
+import com.tvflix.desktop.rutracker.RutrackerLoginWindow
 import com.tvflix.ui.TvFlixApp
 import com.tvflix.ui.catalog.CatalogViewModel
 import com.tvflix.ui.navigation.AppNavigationViewModel
@@ -95,7 +96,19 @@ fun main() {
             navigationViewModel = navigationViewModel,
             searchViewModel = searchViewModel,
             playbackViewModel = playbackViewModel,
-            settingsViewModel = settingsViewModel
+            settingsViewModel = settingsViewModel,
+            onBrowserLogin = {
+                RutrackerLoginWindow(
+                    onSuccess = { result ->
+                        settingsViewModel.applyBrowserLogin(
+                            bbData = result.bbData,
+                            cfClearance = result.cfClearance,
+                            userAgent = result.userAgent
+                        )
+                    },
+                    onError = { message -> settingsViewModel.setBrowserLoginError(message) }
+                ).open()
+            }
         )
     }
     }
