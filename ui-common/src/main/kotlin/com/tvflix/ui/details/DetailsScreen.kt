@@ -43,6 +43,7 @@ fun DetailsScreen(
     item: CatalogItem,
     playbackState: PlaybackUiState,
     detailsLoading: Boolean = false,
+    detailsError: String? = null,
     onWatch: () -> Unit,
     onFileSelected: (TorrentFile) -> Unit,
     onCancelPreload: () -> Unit,
@@ -76,6 +77,9 @@ fun DetailsScreen(
                 CircularProgressIndicator(modifier = Modifier.size(20.dp))
                 Text("Загрузка описания…", style = MaterialTheme.typography.bodyMedium)
             }
+        }
+        if (detailsError != null) {
+            Text(detailsError, color = MaterialTheme.colorScheme.error)
         }
         Text(
             item.description ?: "Описание отсутствует",

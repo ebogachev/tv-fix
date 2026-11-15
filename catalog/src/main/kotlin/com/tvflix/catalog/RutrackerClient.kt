@@ -45,7 +45,8 @@ class HttpRutrackerClient(
         val candidates = if (url.startsWith("http://") || url.startsWith("https://")) {
             listOf(url)
         } else {
-            mirrors.map { "${it.trimEnd('/')}/${url.trimStart('/')}" }
+            val path = url.trimStart('/').let { if (it.startsWith("forum/")) it else "forum/$it" }
+            mirrors.map { "${it.trimEnd('/')}/$path" }
         }
         var lastFailure: IOException? = null
         for (candidate in candidates) {

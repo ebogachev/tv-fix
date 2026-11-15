@@ -12,6 +12,7 @@ import androidx.compose.ui.window.rememberWindowState
 import com.tvflix.engine.TorrServeEngineRepository
 import com.tvflix.ui.TvFlixApp
 import com.tvflix.ui.catalog.CatalogViewModel
+import com.tvflix.ui.navigation.AppNavigationViewModel
 import com.tvflix.ui.player.NoopPreloadOpener
 import com.tvflix.ui.player.PlaybackViewModel
 import com.tvflix.ui.search.SearchViewModel
@@ -21,7 +22,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
 
-fun main() = application {
+fun main() {
+    System.setProperty("java.net.preferIPv4Stack", "true")
+    application {
     val dependencies = remember { DesktopDependencies.create() }
     val catalogViewModel = remember {
         CatalogViewModel(
@@ -51,6 +54,12 @@ fun main() = application {
             freeDiskBytes = dependencies.cacheDir.usableSpace,
             initialSourceSettings = dependencies.sourceSettings,
             accessChecker = dependencies::checkRutrackerAccess
+        )
+    }
+    val navigationViewModel = remember {
+        AppNavigationViewModel(
+            repository = dependencies.catalogRepository,
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         )
     }
 
@@ -83,9 +92,11 @@ fun main() = application {
     ) {
         TvFlixApp(
             catalogViewModel = catalogViewModel,
+            navigationViewModel = navigationViewModel,
             searchViewModel = searchViewModel,
             playbackViewModel = playbackViewModel,
             settingsViewModel = settingsViewModel
         )
+    }
     }
 }

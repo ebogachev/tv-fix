@@ -62,6 +62,7 @@ fun TvFlixApp(
                     item = detailsState?.item ?: currentScreen.item,
                     playbackState = playbackState,
                     detailsLoading = detailsState?.isLoadingDetails == true,
+                    detailsError = detailsState?.detailsError,
                     onFileSelected = playbackViewModel::selectFile,
                     onWatch = {
                         playbackViewModel.watch(
