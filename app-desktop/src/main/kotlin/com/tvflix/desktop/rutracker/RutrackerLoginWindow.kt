@@ -114,7 +114,7 @@ class RutrackerLoginWindow(
             if (polling.compareAndSet(false, true)) {
                 thread(name = "rutracker-login-poll", isDaemon = true) {
                     val cookies = fetchCookies()
-                    System.err.println("RutrackerLogin poll: ${cookies.keys.sorted()}")
+                    System.err.println("RutrackerLogin poll: " + cookies.entries.joinToString { "${it.key}(${it.value.length})" })
                     val result = cookiesToLoginResult(cookies)
                     SwingUtilities.invokeLater {
                         polling.set(false)

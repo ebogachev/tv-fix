@@ -5,7 +5,8 @@ import android.os.StatFs
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import androidx.tv.material3.MaterialTheme
 import com.tvflix.android.player.TorrServePreloadOpener
 import com.tvflix.ui.TvFlixApp
@@ -45,11 +46,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 LaunchedEffect(Unit) {
-                    snapshotFlow { settingsViewModel.state.value.sourceSettings }.collect { settings ->
-                        dependencies.applySourceSettings(settings)
-                        catalogViewModel.selectSource(settings.source)
-                        catalogViewModel.reload()
-                    }
+                    settingsViewModel.state
+                        .map { it.sourceSettings }
+                        .distinctUntilChanged()
+                        .collect { settings ->
+                            dependencies.applySourceSettings(settings)
+                            catalogViewModel.selectSource(settings.source)
+                            catalogViewModel.reload()
+                        }
                 }
                 TvFlixApp(
                     catalogViewModel = catalogViewModel,

@@ -3,7 +3,6 @@ package com.tvflix.desktop
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
@@ -21,6 +20,8 @@ import com.tvflix.ui.settings.SettingsViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 
 fun main() {
@@ -65,11 +66,14 @@ fun main() {
     }
 
     LaunchedEffect(Unit) {
-        snapshotFlow { settingsViewModel.state.value.sourceSettings }.collect { settings ->
-            dependencies.applySourceSettings(settings)
-            catalogViewModel.selectSource(settings.source)
-            catalogViewModel.reload()
-        }
+        settingsViewModel.state
+            .map { it.sourceSettings }
+            .distinctUntilChanged()
+            .collect { settings ->
+                dependencies.applySourceSettings(settings)
+                catalogViewModel.selectSource(settings.source)
+                catalogViewModel.reload()
+            }
     }
 
     DisposableEffect(Unit) {
