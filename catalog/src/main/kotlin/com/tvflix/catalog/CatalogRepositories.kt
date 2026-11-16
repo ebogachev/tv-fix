@@ -16,19 +16,22 @@ object CatalogRepositories {
     }
 
     /**
-     * GET index.php with the given cookies/UA: true when the page loads (HTTP 2xx)
-     * and shows no Cloudflare challenge markers.
+     * GET viewforum.php with the given cookies/UA: true only when the page loads
+     * (HTTP 2xx, no Cloudflare challenge) and shows a logged-in marker.
+     * index.php is not suitable: it answers 200 even for anonymous sessions,
+     * while forum pages return 403 once bb_data/cf_clearance go stale.
      */
     suspend fun checkRutrackerAccess(
         cookies: Map<String, String>,
         userAgent: String = DEFAULT_USER_AGENT
     ): Boolean {
         val html = try {
-            HttpRutrackerClient(cookies = cookies, userAgent = userAgent).fetchPage("index.php")
+            HttpRutrackerClient(cookies = cookies, userAgent = userAgent)
+                .fetchPage("viewforum.php?f=1950")
         } catch (error: Exception) {
             return false
         }
-        return !html.contains("Just a moment") && !html.contains("cf-chl")
+        return !html.contains("Just a moment") && !html.contains("cf-chl") && html.contains("Выход")
     }
 
     // cf_clearance is bound to the User-Agent, so it must match the browser the cookies came from.

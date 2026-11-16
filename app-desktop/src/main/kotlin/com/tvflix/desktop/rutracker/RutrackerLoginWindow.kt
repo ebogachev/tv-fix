@@ -113,7 +113,9 @@ class RutrackerLoginWindow(
             // the EDT deadlocks, so the poll itself runs on a background thread.
             if (polling.compareAndSet(false, true)) {
                 thread(name = "rutracker-login-poll", isDaemon = true) {
-                    val result = cookiesToLoginResult(fetchCookies())
+                    val cookies = fetchCookies()
+                    System.err.println("RutrackerLogin poll: ${cookies.keys.sorted()}")
+                    val result = cookiesToLoginResult(cookies)
                     SwingUtilities.invokeLater {
                         polling.set(false)
                         if (result != null) {
