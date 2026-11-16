@@ -17,10 +17,19 @@ import kotlinx.coroutines.launch
 data class CatalogSourceSettings(
     val source: CatalogSource = CatalogSource.RUTOR,
     val bbData: String = "",
+    val bbSession: String = "",
     val cfClearance: String = "",
     val userAgent: String = DEFAULT_USER_AGENT
 ) {
-    fun rutrackerCookies(): Map<String, String> = mapOf("bb_data" to bbData, "cf_clearance" to cfClearance)
+    // Rutracker authorizes requests by the bb_session cookie; bb_data is the
+    // long-lived autologin cookie and is present only with "remember me".
+    // When only one value is known, it is sent under both names as a fallback.
+    fun rutrackerCookies(): Map<String, String> = buildMap {
+        if (bbData.isNotBlank()) put("bb_data", bbData)
+        val session = bbSession.ifBlank { bbData }
+        if (session.isNotBlank()) put("bb_session", session)
+        if (cfClearance.isNotBlank()) put("cf_clearance", cfClearance)
+    }
 
     companion object {
         const val DEFAULT_USER_AGENT =
@@ -93,10 +102,11 @@ class SettingsViewModel(
         updateSource(state.value.sourceSettings.copy(userAgent = value.trim()))
     }
 
-    fun applyBrowserLogin(bbData: String, cfClearance: String, userAgent: String) {
+    fun applyBrowserLogin(bbData: String, bbSession: String, cfClearance: String, userAgent: String) {
         mutableState.value = state.value.copy(
             sourceSettings = state.value.sourceSettings.copy(
                 bbData = bbData.trim(),
+                bbSession = bbSession.trim(),
                 cfClearance = cfClearance.trim(),
                 userAgent = userAgent.trim().ifBlank { CatalogSourceSettings.DEFAULT_USER_AGENT }
             ),

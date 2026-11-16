@@ -20,17 +20,19 @@ import kotlin.concurrent.thread
 
 data class RutrackerLoginResult(
     val bbData: String,
+    val bbSession: String,
     val cfClearance: String,
     val userAgent: String
 )
 
-/** Maps collected rutracker.org cookies to a login result; null when the login cookie is absent. */
+/** Maps collected rutracker.org cookies to a login result; null when no auth cookie is present. */
 fun cookiesToLoginResult(cookies: Map<String, String>): RutrackerLoginResult? {
-    val bbData = cookies["bb_data"]?.takeIf { it.isNotBlank() }
-        ?: cookies["bb_session"]?.takeIf { it.isNotBlank() }
-        ?: return null
+    val bbData = cookies["bb_data"]?.takeIf { it.isNotBlank() }.orEmpty()
+    val bbSession = cookies["bb_session"]?.takeIf { it.isNotBlank() }.orEmpty()
+    if (bbData.isEmpty() && bbSession.isEmpty()) return null
     return RutrackerLoginResult(
         bbData = bbData,
+        bbSession = bbSession,
         cfClearance = cookies["cf_clearance"].orEmpty(),
         userAgent = RutrackerLoginWindow.USER_AGENT
     )

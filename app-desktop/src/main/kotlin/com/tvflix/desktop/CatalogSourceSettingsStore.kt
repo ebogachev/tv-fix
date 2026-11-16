@@ -23,6 +23,7 @@ class CatalogSourceSettingsStore(cacheDir: File) {
         return CatalogSourceSettings(
             source = source,
             bbData = properties.getProperty(KEY_BB_DATA, ""),
+            bbSession = properties.getProperty(KEY_BB_SESSION, ""),
             cfClearance = properties.getProperty(KEY_CF_CLEARANCE, ""),
             userAgent = properties.getProperty(KEY_USER_AGENT, CatalogSourceSettings.DEFAULT_USER_AGENT)
         )
@@ -32,6 +33,7 @@ class CatalogSourceSettingsStore(cacheDir: File) {
         val properties = Properties()
         properties.setProperty(KEY_SOURCE, settings.source.name)
         properties.setProperty(KEY_BB_DATA, settings.bbData)
+        properties.setProperty(KEY_BB_SESSION, settings.bbSession)
         properties.setProperty(KEY_CF_CLEARANCE, settings.cfClearance)
         properties.setProperty(KEY_USER_AGENT, settings.userAgent)
         runCatching { file.outputStream().use { properties.store(it, "TV-Flix catalog source") } }
@@ -40,6 +42,7 @@ class CatalogSourceSettingsStore(cacheDir: File) {
     private companion object {
         const val KEY_SOURCE = "source"
         const val KEY_BB_DATA = "bbData"
+        const val KEY_BB_SESSION = "bbSession"
         const val KEY_CF_CLEARANCE = "cfClearance"
         const val KEY_USER_AGENT = "userAgent"
     }

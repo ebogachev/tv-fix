@@ -106,6 +106,7 @@ fun main() {
                     onSuccess = { result ->
                         settingsViewModel.applyBrowserLogin(
                             bbData = result.bbData,
+                            bbSession = result.bbSession,
                             cfClearance = result.cfClearance,
                             userAgent = result.userAgent
                         )

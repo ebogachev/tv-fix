@@ -34,6 +34,7 @@ class AndroidDependencies(context: Context) {
         prefs.edit()
             .putString(KEY_SOURCE, settings.source.name)
             .putString(KEY_BB_DATA, settings.bbData)
+            .putString(KEY_BB_SESSION, settings.bbSession)
             .putString(KEY_CF_CLEARANCE, settings.cfClearance)
             .putString(KEY_USER_AGENT, settings.userAgent)
             .apply()
@@ -64,6 +65,7 @@ class AndroidDependencies(context: Context) {
         return CatalogSourceSettings(
             source = source,
             bbData = prefs.getString(KEY_BB_DATA, "").orEmpty(),
+            bbSession = prefs.getString(KEY_BB_SESSION, "").orEmpty(),
             cfClearance = prefs.getString(KEY_CF_CLEARANCE, "").orEmpty(),
             userAgent = prefs.getString(KEY_USER_AGENT, null) ?: CatalogSourceSettings.DEFAULT_USER_AGENT
         )
@@ -73,6 +75,7 @@ class AndroidDependencies(context: Context) {
         const val PREFS_NAME = "catalog_source"
         const val KEY_SOURCE = "source"
         const val KEY_BB_DATA = "bbData"
+        const val KEY_BB_SESSION = "bbSession"
         const val KEY_CF_CLEARANCE = "cfClearance"
         const val KEY_USER_AGENT = "userAgent"
     }
