@@ -18,6 +18,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.withTimeout
 import java.util.concurrent.TimeoutException
 
 sealed interface PlaybackUiState {
@@ -127,12 +129,18 @@ class PlaybackViewModel(
         mutableState.value = PlaybackUiState.Preloading(pending.item.title, 0f, cacheBytes)
         val preloadHandle = preloadOpener.open(info.hash, file.index)
         try {
-            engine.preloadProgress(info.hash).collect { progress ->
-                mutableState.value = PlaybackUiState.Preloading(
-                    title = pending.item.title,
-                    progress = progress.coerceIn(0f, 1f),
-                    cacheBytes = cacheBytes
-                )
+            try {
+                withTimeout(PRELOAD_TIMEOUT_MILLIS) {
+                    engine.preloadProgress(info.hash).collect { progress ->
+                        mutableState.value = PlaybackUiState.Preloading(
+                            title = pending.item.title,
+                            progress = progress.coerceIn(0f, 1f),
+                            cacheBytes = cacheBytes
+                        )
+                    }
+                }
+            } catch (_: TimeoutCancellationException) {
+                throw PlaybackException("Кэш не заполнен за 5 минут. Проверьте сеть или выберите другую раздачу")
             }
         } finally {
             preloadHandle.close()
@@ -199,6 +207,7 @@ class PlaybackViewModel(
 
     companion object {
         private val videoExtensions = setOf("avi", "m2ts", "m4v", "mkv", "mov", "mp4", "mpg", "mpeg", "ts", "wmv")
+        private const val PRELOAD_TIMEOUT_MILLIS = 5 * 60 * 1000L
 
         private fun isVideoFile(file: TorrentFile): Boolean =
             file.name.substringAfterLast('.', "").lowercase() in videoExtensions

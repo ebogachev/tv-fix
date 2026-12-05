@@ -78,4 +78,5 @@ tasks.register<Exec>("packageSteamDeck") {
     workingDir = layout.buildDirectory.dir("steam-deck").get().asFile
     commandLine("tar", "-czf", archive.get().asFile.absolutePath, "tv-flix")
     outputs.file(archive)
+    outputs.upToDateWhen { false }
 }

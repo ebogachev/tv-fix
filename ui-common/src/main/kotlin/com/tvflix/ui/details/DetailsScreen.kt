@@ -200,7 +200,7 @@ fun CacheLoadingDialog(state: PlaybackUiState.Preloading, onCancel: () -> Unit) 
                     progress = { state.progress },
                     modifier = Modifier.fillMaxWidth()
                 )
-                Text("${(state.progress * 100).toInt()}% · кэш ${formatBytes(state.cacheBytes)}")
+                Text("%.1f%% · кэш %s".format(state.progress * 100, formatBytes(state.cacheBytes)))
             }
         },
         confirmButton = {},

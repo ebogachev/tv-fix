@@ -55,7 +55,12 @@ class TorrServeEngineRepositoryTest {
         repository.setCacheSizeBytes(4096)
 
         assertEquals(
-            mapOf("CacheSize" to 4096L, "FriendlyName" to "TV-Flix"),
+            mapOf(
+                "CacheSize" to 4096L,
+                "FriendlyName" to "TV-Flix",
+                "PreloadCache" to 10,
+                "ConnectionsLimit" to 200
+            ),
             api.savedSettings
         )
         assertFailsWith<IllegalArgumentException> { repository.setCacheSizeBytes(-1) }

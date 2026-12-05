@@ -1,9 +1,53 @@
 package com.tvflix.catalog
 
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 
 internal object TorrentMagnet {
-    fun fromTorrent(torrent: ByteArray): String = "magnet:?xt=urn:btih:${infoHash(torrent)}"
+    fun fromTorrent(torrent: ByteArray): String {
+        val trackers = findTrackers(torrent).joinToString("") {
+            "&tr=${URLEncoder.encode(it, StandardCharsets.UTF_8.name())}"
+        }
+        return "magnet:?xt=urn:btih:${infoHash(torrent)}$trackers"
+    }
+
+    private fun findTrackers(torrent: ByteArray): List<String> {
+        if (torrent.firstOrNull()?.toInt()?.toChar() != 'd') invalid()
+        val trackers = mutableListOf<String>()
+        var index = 1
+        while (index < torrent.size && torrent[index].toInt().toChar() != 'e') {
+            val keyStart = index
+            val valueStart = byteStringEnd(torrent, index)
+            val key = torrent.copyOfRange(keyStart, valueStart).decodeToString()
+            val valueEnd = valueEnd(torrent, valueStart)
+            when {
+                key.endsWith(":announce") -> trackers += decodeString(torrent, valueStart)
+                key.endsWith(":announce-list") -> collectStrings(torrent, valueStart, trackers)
+            }
+            index = valueEnd
+        }
+        return trackers.filter { it.isNotBlank() }.distinct()
+    }
+
+    private fun collectStrings(data: ByteArray, start: Int, output: MutableList<String>) {
+        var index = start + 1
+        while (index < data.size && data[index].toInt().toChar() != 'e') {
+            when (data[index].toInt().toChar()) {
+                'l' -> collectStrings(data, index, output)
+                in '0'..'9' -> output += decodeString(data, index)
+                else -> invalid()
+            }
+            index = valueEnd(data, index)
+        }
+        if (index >= data.size) invalid()
+    }
+
+    private fun decodeString(data: ByteArray, start: Int): String {
+        val end = byteStringEnd(data, start)
+        val colon = data.copyOfRange(start, end).indexOfFirst { it.toInt().toChar() == ':' }
+        return data.copyOfRange(start + colon + 1, end).decodeToString()
+    }
 
     internal fun infoHash(torrent: ByteArray): String {
         val info = findInfoValue(torrent)

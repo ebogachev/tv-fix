@@ -133,6 +133,8 @@ class TorrServeEngineRepository internal constructor(
         require(preloadBytes >= 0) { "Cache size must be non-negative" }
         val settings = api.getSettings()
         settings["CacheSize"] = preloadBytes
+        settings["PreloadCache"] = PRELOAD_CACHE_PERCENT
+        settings["ConnectionsLimit"] = CONNECTIONS_LIMIT
         api.setSettings(settings)
     }
 
@@ -169,6 +171,8 @@ class TorrServeEngineRepository internal constructor(
 
     companion object {
         const val DEFAULT_BASE_URL = "http://127.0.0.1:8090"
+        private const val PRELOAD_CACHE_PERCENT = 10
+        private const val CONNECTIONS_LIMIT = 200
 
         internal fun streamUrl(baseUrl: String, hash: String, fileIndex: Int): String =
             streamUrl(baseUrl, hash, fileIndex, preload = false)
