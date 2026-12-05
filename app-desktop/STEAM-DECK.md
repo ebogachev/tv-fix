@@ -1,15 +1,18 @@
 # Установка на Steam Deck
 
-Готовый архив содержит TV-Flix, Java и TorrServer. Устанавливать JDK и выполнять
+Готовый архив можно скачать прямо на Steam Deck:
+
+```sh
+mkdir -p /home/deck/Applications
+curl -L https://github.com/ebogachev/tv-fix/raw/refs/heads/master/releases/steam-deck/tv-flix-steam-deck-x86_64.tar.gz -o /tmp/tv-flix.tar.gz
+tar -xzf /tmp/tv-flix.tar.gz -C /home/deck/Applications
+```
+
+Архив также находится в репозитории по пути
+`releases/steam-deck/tv-flix-steam-deck-x86_64.tar.gz`.
+
+Архив содержит TV-Flix, Java и TorrServer. Устанавливать JDK и выполнять
 `sudo` не нужно. Поддерживается Steam Deck на SteamOS (Linux x86_64).
-
-1. Скопируйте `tv-flix-steam-deck-x86_64.tar.gz` на Steam Deck и распакуйте его,
-   например в `/home/deck/Applications`. Через Konsole:
-
-   ```sh
-   mkdir -p /home/deck/Applications
-   tar -xzf tv-flix-steam-deck-x86_64.tar.gz -C /home/deck/Applications
-   ```
 
 2. Запуск: `/home/deck/Applications/tv-flix/tv-flix.sh`. Можно запускать двойным
    нажатием в Desktop Mode. Настройки и кэш сохраняются в `~/.cache/tv-flix`.

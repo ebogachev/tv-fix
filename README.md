@@ -26,28 +26,34 @@
 
 ## Установка на Steam Deck
 
-Готовый пакет содержит приложение, Java и TorrServer: JDK и `sudo` на Steam Deck
-не нужны. Для воспроизведения установите VLC или mpv через Discover.
+Готовый исполняемый архив лежит в репозитории:
+`releases/steam-deck/tv-flix-steam-deck-x86_64.tar.gz`. Он содержит приложение,
+Java и TorrServer: JDK и `sudo` на Steam Deck не нужны. Для воспроизведения
+установите VLC или mpv через Discover.
 
-На компьютере с Linux x86_64 соберите архив:
-
-```bash
-./gradlew :app-desktop:packageSteamDeck
-```
-
-Файл появится по пути
-`app-desktop/build/steam-deck/tv-flix-steam-deck-x86_64.tar.gz`. Скопируйте его на
-Steam Deck и в Desktop Mode выполните:
+В Desktop Mode откройте Konsole и выполните:
 
 ```bash
 mkdir -p /home/deck/Applications
-tar -xzf tv-flix-steam-deck-x86_64.tar.gz -C /home/deck/Applications
+curl -L https://github.com/ebogachev/tv-fix/raw/refs/heads/master/releases/steam-deck/tv-flix-steam-deck-x86_64.tar.gz -o /tmp/tv-flix.tar.gz
+tar -xzf /tmp/tv-flix.tar.gz -C /home/deck/Applications
 ```
 
 Запуск: `/home/deck/Applications/tv-flix/tv-flix.sh`. Для запуска из Game Mode
 выберите в Steam **Игры → Добавить стороннюю игру** и укажите этот скрипт.
 TV-Flix появится в разделе «Не в Steam». Настройки и кэш сохраняются в
 `~/.cache/tv-flix`. Подробнее: `app-desktop/STEAM-DECK.md`.
+
+### Сборка пакета из исходников
+
+На компьютере с Linux x86_64:
+
+```bash
+./gradlew :app-desktop:packageSteamDeck
+```
+
+Файл появится по пути
+`app-desktop/build/steam-deck/tv-flix-steam-deck-x86_64.tar.gz`.
 
 ## Порядок агентов
 
