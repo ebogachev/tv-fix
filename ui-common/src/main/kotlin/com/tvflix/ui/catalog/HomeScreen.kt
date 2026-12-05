@@ -29,6 +29,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -54,9 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.tvflix.shared.model.CatalogFilter
-import com.tvflix.shared.model.CatalogGenre
 import com.tvflix.shared.model.CatalogItem
-import com.tvflix.shared.model.CatalogSource
 import com.tvflix.shared.model.ContentType
 import com.tvflix.ui.cardMetaLine
 import com.tvflix.ui.input.tvActivate
@@ -67,51 +66,70 @@ private const val PREFETCH_ITEM_COUNT = 4
 @Composable
 fun HomeScreen(
     state: CatalogUiState,
+    searchQuery: String,
+    onSearchQueryChanged: (String) -> Unit,
+    onSearch: () -> Unit,
     onContentTypeSelected: (ContentType) -> Unit,
     onFilterSelected: (CatalogFilter) -> Unit,
     onMoveFocus: (GridDirection) -> Unit,
     onLoadNextPage: () -> Unit,
     onItemSelected: (CatalogItem) -> Unit,
-    onOpenSearch: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
     val categoryFocus = remember { FocusRequester() }
     val requesters = remember(state.items) { state.items.map { FocusRequester() } }
 
-    Row(modifier = Modifier.fillMaxSize().background(Color(0xFF101218)).padding(24.dp)) {
-        CatalogPanel(
-            state = state,
-            onContentTypeSelected = onContentTypeSelected,
-            onFilterSelected = onFilterSelected,
-            onOpenSearch = onOpenSearch,
-            onOpenSettings = onOpenSettings,
-            modifier = Modifier.width(260.dp).fillMaxHeight(),
-            categoryFocus = categoryFocus,
-            onLeaveToGrid = {
-                requesters.getOrNull(state.focusedIndex)?.requestFocus()
+    Column(modifier = Modifier.fillMaxSize().background(Color(0xFF101218)).padding(24.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = onSearchQueryChanged,
+                label = { Text("Название фильма или сериала") },
+                singleLine = true,
+                modifier = Modifier.weight(1f).tvActivate(onSearch)
+            )
+            Button(onClick = onSearch, modifier = Modifier.height(56.dp).tvActivate(onSearch)) {
+                Text("Найти")
             }
-        )
-        Spacer(Modifier.width(24.dp))
-        Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-            when {
-                state.isLoading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-                state.error != null && state.items.isEmpty() -> Text(
-                    text = state.error,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.align(Alignment.Center)
-                )
-                state.items.isEmpty() -> Text("Ничего не найдено", modifier = Modifier.align(Alignment.Center))
-                else -> PosterGrid(
-                    items = state.items,
-                    focusedIndex = state.focusedIndex,
-                    isLoadingMore = state.isLoadingMore,
-                    error = state.error,
-                    requesters = requesters,
-                    onMoveFocus = onMoveFocus,
-                    onLoadNext = onLoadNextPage,
-                    onItemSelected = onItemSelected,
-                    onFocusFilters = { categoryFocus.requestFocus() }
-                )
+        }
+        Spacer(Modifier.height(16.dp))
+        Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            CatalogPanel(
+                state = state,
+                onContentTypeSelected = onContentTypeSelected,
+                onFilterSelected = onFilterSelected,
+                onOpenSettings = onOpenSettings,
+                modifier = Modifier.width(260.dp).fillMaxHeight(),
+                categoryFocus = categoryFocus,
+                onLeaveToGrid = {
+                    requesters.getOrNull(state.focusedIndex)?.requestFocus()
+                }
+            )
+            Spacer(Modifier.width(24.dp))
+            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                when {
+                    state.isLoading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                    state.error != null && state.items.isEmpty() -> Text(
+                        text = state.error,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+                    state.items.isEmpty() -> Text("Ничего не найдено", modifier = Modifier.align(Alignment.Center))
+                    else -> PosterGrid(
+                        items = state.items,
+                        focusedIndex = state.focusedIndex,
+                        isLoadingMore = state.isLoadingMore,
+                        error = state.error,
+                        requesters = requesters,
+                        onMoveFocus = onMoveFocus,
+                        onLoadNext = onLoadNextPage,
+                        onItemSelected = onItemSelected,
+                        onFocusFilters = { categoryFocus.requestFocus() }
+                    )
+                }
             }
         }
     }
@@ -122,14 +140,12 @@ private fun CatalogPanel(
     state: CatalogUiState,
     onContentTypeSelected: (ContentType) -> Unit,
     onFilterSelected: (CatalogFilter) -> Unit,
-    onOpenSearch: () -> Unit,
     onOpenSettings: () -> Unit,
     onLeaveToGrid: () -> Unit,
     categoryFocus: FocusRequester,
     modifier: Modifier = Modifier
 ) {
     var expandedType by remember { mutableStateOf(state.contentType) }
-    var genresExpanded by remember { mutableStateOf(false) }
     var yearsExpanded by remember { mutableStateOf(false) }
     var expandedForumId by remember(state.contentType, state.source) { mutableStateOf<Int?>(null) }
 
@@ -158,73 +174,45 @@ private fun CatalogPanel(
                     onLeaveToGrid = onLeaveToGrid,
                     indent = 12.dp
                 )
-                if (state.source == CatalogSource.RUTRACKER) {
-                    state.categories.forEach { section ->
-                        val sectionFilter = CatalogFilter.Forum(section.forumId, section.title)
-                        val expanded = expandedForumId == section.forumId
-                        PanelButton(
-                            text = when {
-                                section.children.isEmpty() -> section.title
-                                expanded -> "${section.title} ▾"
-                                else -> "${section.title} ▸"
-                            },
-                            selected = state.filter == sectionFilter ||
-                                section.children.any { state.filter == CatalogFilter.Forum(it.forumId, it.title) },
-                            onClick = {
-                                if (section.children.isEmpty()) {
-                                    onFilterSelected(sectionFilter)
-                                } else {
-                                    expandedForumId = if (expanded) null else section.forumId
-                                }
-                            },
-                            onLeaveToGrid = onLeaveToGrid,
-                            indent = 12.dp
-                        )
-                        if (expanded) {
-                            section.children.forEach { child ->
-                                val childFilter = CatalogFilter.Forum(child.forumId, child.title)
-                                PanelButton(
-                                    text = child.title,
-                                    selected = state.filter == childFilter,
-                                    onClick = { onFilterSelected(childFilter) },
-                                    onLeaveToGrid = onLeaveToGrid,
-                                    indent = 28.dp
-                                )
-                            }
-                        }
-                    }
-                } else {
+                state.categories.forEach { section ->
+                    val sectionFilter = categoryFilter(state.source, section)
+                    val expanded = expandedForumId == section.forumId
                     PanelButton(
-                        text = if (genresExpanded) "Жанры ▾" else "Жанры ▸",
-                        selected = state.filter is CatalogFilter.Genre,
+                        text = when {
+                            section.children.isEmpty() -> section.title
+                            expanded -> "${section.title} ▾"
+                            else -> "${section.title} ▸"
+                        },
+                        selected = state.filter == sectionFilter ||
+                            section.children.any { state.filter == categoryFilter(state.source, it) },
                         onClick = {
-                            genresExpanded = !genresExpanded
-                            yearsExpanded = false
+                            if (section.children.isEmpty()) {
+                                onFilterSelected(sectionFilter)
+                            } else {
+                                expandedForumId = if (expanded) null else section.forumId
+                            }
                         },
                         onLeaveToGrid = onLeaveToGrid,
                         indent = 12.dp
                     )
-                    if (genresExpanded) {
-                        CatalogGenre.entries.forEach { genre ->
+                    if (expanded) {
+                        section.children.forEach { child ->
+                            val childFilter = categoryFilter(state.source, child)
                             PanelButton(
-                                text = genre.displayName,
-                                selected = state.filter == CatalogFilter.Genre(genre.slug),
-                                onClick = {
-                                    onFilterSelected(CatalogFilter.Genre(genre.slug))
-                                    genresExpanded = false
-                                },
+                                text = child.title,
+                                selected = state.filter == childFilter,
+                                onClick = { onFilterSelected(childFilter) },
                                 onLeaveToGrid = onLeaveToGrid,
                                 indent = 28.dp
                             )
                         }
                     }
+                }
+                if (state.years.isNotEmpty()) {
                     PanelButton(
                         text = if (yearsExpanded) "Годы ▾" else "Годы ▸",
                         selected = state.filter is CatalogFilter.Year,
-                        onClick = {
-                            yearsExpanded = !yearsExpanded
-                            genresExpanded = false
-                        },
+                        onClick = { yearsExpanded = !yearsExpanded },
                         onLeaveToGrid = onLeaveToGrid,
                         indent = 12.dp
                     )
@@ -246,12 +234,6 @@ private fun CatalogPanel(
             }
         }
         Spacer(Modifier.height(8.dp))
-        PanelButton(
-            text = "Поиск",
-            selected = false,
-            onClick = onOpenSearch,
-            onLeaveToGrid = onLeaveToGrid
-        )
         PanelButton(
             text = "Настройки",
             selected = false,

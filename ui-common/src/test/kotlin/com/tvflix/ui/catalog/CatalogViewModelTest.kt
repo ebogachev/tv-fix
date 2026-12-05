@@ -1,6 +1,7 @@
 package com.tvflix.ui.catalog
 
 import com.tvflix.shared.catalog.CatalogRepository
+import com.tvflix.shared.model.CatalogCategory
 import com.tvflix.shared.model.CatalogFilter
 import com.tvflix.shared.model.CatalogGenre
 import com.tvflix.shared.model.CatalogItem
@@ -28,6 +29,7 @@ class CatalogViewModelTest {
 
         val state = viewModel.state.value
         assertEquals(ContentType.MOVIE, state.contentType)
+        assertEquals(CatalogSource.TORRENTGAMES, state.source)
         assertEquals(CatalogFilter.New, state.filter)
         assertEquals(10, state.items.size)
         assertEquals(1, state.page)
@@ -106,11 +108,12 @@ class CatalogViewModelTest {
     }
 
     @Test
-    fun `switching to rutracker loads category tree and switching back clears it`() = runTest {
+    fun `switching sources loads matching category trees`() = runTest {
         val viewModel = CatalogViewModel(scope = testScope())
         advanceUntilIdle()
-        assertEquals(CatalogSource.RUTOR, viewModel.state.value.source)
-        assertTrue(viewModel.state.value.categories.isEmpty())
+        assertEquals(CatalogSource.TORRENTGAMES, viewModel.state.value.source)
+        val torrentGamesCategories = viewModel.state.value.categories.map { it.title }
+        assertTrue(torrentGamesCategories.isNotEmpty())
 
         viewModel.selectSource(CatalogSource.RUTRACKER)
         advanceUntilIdle()
@@ -125,7 +128,13 @@ class CatalogViewModelTest {
         viewModel.selectSource(CatalogSource.RUTOR)
         advanceUntilIdle()
         assertEquals(CatalogSource.RUTOR, viewModel.state.value.source)
-        assertTrue(viewModel.state.value.categories.isEmpty())
+        assertEquals(CatalogGenre.entries.map { it.displayName }, viewModel.state.value.categories.map { it.title })
+        assertTrue(viewModel.state.value.categories.all { it.children.isEmpty() })
+
+        viewModel.selectSource(CatalogSource.TORRENTGAMES)
+        advanceUntilIdle()
+        assertEquals(CatalogSource.TORRENTGAMES, viewModel.state.value.source)
+        assertEquals(torrentGamesCategories, viewModel.state.value.categories.map { it.title })
     }
 
     @Test
@@ -163,6 +172,54 @@ class CatalogViewModelTest {
     }
 
     @Test
+    fun `category filter maps rutor genres and forum categories`() {
+        assertEquals(
+            CatalogFilter.Genre(CatalogGenre.BOEVIKI.slug),
+            categoryFilter(CatalogSource.RUTOR, CatalogCategory(1, CatalogGenre.BOEVIKI.displayName))
+        )
+        assertEquals(
+            CatalogFilter.Forum(35, "Топ 100"),
+            categoryFilter(CatalogSource.TORRENTGAMES, CatalogCategory(35, "Топ 100"))
+        )
+    }
+
+    @Test
+    fun `selection changes are reported for persistence`() = runTest {
+        val selections = mutableListOf<Pair<ContentType, CatalogFilter>>()
+        val viewModel = CatalogViewModel(
+            scope = testScope(),
+            onSelectionChanged = { type, filter -> selections += type to filter }
+        )
+        advanceUntilIdle()
+
+        viewModel.selectContentType(ContentType.SERIES)
+        advanceUntilIdle()
+        viewModel.selectFilter(CatalogFilter.Year(2024))
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf(
+                ContentType.SERIES to CatalogFilter.New,
+                ContentType.SERIES to CatalogFilter.Year(2024)
+            ),
+            selections
+        )
+    }
+
+    @Test
+    fun `sync source refreshes categories after repository swap`() = runTest {
+        val repository = MutableCategoryCatalogRepository()
+        val viewModel = CatalogViewModel(repository = repository, scope = testScope())
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.categories.isEmpty())
+
+        repository.categoryTree = listOf(CatalogCategory(35, "Топ 100"))
+        viewModel.syncSource(CatalogSource.TORRENTGAMES)
+
+        assertEquals(listOf("Топ 100"), viewModel.state.value.categories.map { it.title })
+    }
+
+    @Test
     fun `grid focus stays within item bounds`() {
         assertEquals(4, moveGridFocus(0, GridDirection.DOWN, itemCount = 10))
         assertEquals(5, moveGridFocus(4, GridDirection.RIGHT, itemCount = 10))
@@ -175,6 +232,19 @@ class CatalogViewModelTest {
 
     private fun kotlinx.coroutines.test.TestScope.testScope() =
         CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
+
+    private class MutableCategoryCatalogRepository : CatalogRepository {
+        var categoryTree: List<CatalogCategory> = emptyList()
+
+        override suspend fun itemsPage(type: ContentType, filter: CatalogFilter, page: Int): CatalogPage =
+            CatalogPage(emptyList(), page, hasNext = false)
+
+        override fun categories(type: ContentType): List<CatalogCategory> = categoryTree
+
+        override suspend fun years(type: ContentType): List<Int> = emptyList()
+
+        override suspend fun search(query: String, type: ContentType?): List<CatalogItem> = emptyList()
+    }
 
     private class RecordingCatalogRepository : CatalogRepository {
         val pageRequests = mutableListOf<Int>()

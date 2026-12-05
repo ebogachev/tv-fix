@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +29,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.tvflix.shared.model.CatalogItem
+import com.tvflix.shared.model.ContentType
 import com.tvflix.ui.catalog.GridDirection
 import com.tvflix.ui.catalog.PosterGrid
 import com.tvflix.ui.input.tvActivate
@@ -37,6 +40,8 @@ fun SearchScreen(
     state: SearchUiState,
     onQueryChanged: (String) -> Unit,
     onSearch: () -> Unit,
+    onContentTypeSelected: (ContentType?) -> Unit,
+    onYearSelected: (Int?) -> Unit,
     onMoveFocus: (GridDirection) -> Unit,
     onItemSelected: (CatalogItem) -> Unit,
     onBack: () -> Unit
@@ -73,6 +78,32 @@ fun SearchScreen(
                 Text("Найти")
             }
         }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("Тип:", color = Color.LightGray)
+            SearchFilterButton("Все", state.contentType == null) { onContentTypeSelected(null) }
+            SearchFilterButton("Фильмы", state.contentType == ContentType.MOVIE) {
+                onContentTypeSelected(ContentType.MOVIE)
+            }
+            SearchFilterButton("Сериалы", state.contentType == ContentType.SERIES) {
+                onContentTypeSelected(ContentType.SERIES)
+            }
+        }
+        if (state.years.isNotEmpty()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.horizontalScroll(rememberScrollState())
+            ) {
+                Text("Год:", color = Color.LightGray)
+                SearchFilterButton("Все", state.year == null) { onYearSelected(null) }
+                state.years.forEach { year ->
+                    SearchFilterButton(year.toString(), state.year == year) { onYearSelected(year) }
+                }
+            }
+        }
         Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
             when {
                 state.isLoading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
@@ -98,6 +129,23 @@ fun SearchScreen(
                     onFocusFilters = { queryFocus.requestFocus() }
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun SearchFilterButton(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    if (selected) {
+        Button(onClick = onClick, modifier = Modifier.tvActivate(onClick)) {
+            Text(text)
+        }
+    } else {
+        TextButton(onClick = onClick, modifier = Modifier.tvActivate(onClick)) {
+            Text(text)
         }
     }
 }

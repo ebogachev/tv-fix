@@ -1,5 +1,7 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
+import java.util.Locale
+
 plugins {
     kotlin("jvm")
     id("org.jetbrains.compose") version "1.8.2"
@@ -45,4 +47,35 @@ compose.desktop {
 
 tasks.test {
     useJUnitPlatform()
+}
+
+tasks.register<Exec>("packageSteamDeck") {
+    group = "distribution"
+    description = "Builds a portable Steam Deck archive with Java and TorrServer."
+    dependsOn("createDistributable")
+
+    val stagingDir = layout.buildDirectory.dir("steam-deck/tv-flix")
+    val archive = layout.buildDirectory.file("steam-deck/tv-flix-steam-deck-x86_64.tar.gz")
+
+    doFirst {
+        if (!System.getProperty("os.name").lowercase(Locale.ROOT).contains("linux") ||
+            System.getProperty("os.arch") != "amd64"
+        ) {
+            throw GradleException("Steam Deck package must be built on Linux x86_64")
+        }
+        delete(stagingDir, layout.buildDirectory.dir("steam-deck/tv-flix-steam-deck-x86_64.tar.gz"))
+        copy {
+            from(layout.buildDirectory.dir("compose/binaries/main/app/tv-flix"))
+            into(stagingDir)
+        }
+        copy {
+            from(rootProject.file("bin/TorrServer")) { into("bin") }
+            from(file("steam-deck"))
+            into(stagingDir)
+            filePermissions { unix(0b111101101) }
+        }
+    }
+    workingDir = layout.buildDirectory.dir("steam-deck").get().asFile
+    commandLine("tar", "-czf", archive.get().asFile.absolutePath, "tv-flix")
+    outputs.file(archive)
 }

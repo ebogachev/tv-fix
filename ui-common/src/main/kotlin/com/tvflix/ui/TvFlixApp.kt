@@ -43,18 +43,25 @@ fun TvFlixApp(
             when (val currentScreen = screen) {
                 AppScreen.Home -> HomeScreen(
                     state = catalogState,
+                    searchQuery = searchState.query,
+                    onSearchQueryChanged = searchViewModel::updateQuery,
+                    onSearch = {
+                        searchViewModel.search()
+                        navigationViewModel.openSearch()
+                    },
                     onContentTypeSelected = catalogViewModel::selectContentType,
                     onFilterSelected = catalogViewModel::selectFilter,
                     onMoveFocus = catalogViewModel::moveFocus,
                     onLoadNextPage = catalogViewModel::loadNextPage,
                     onItemSelected = navigationViewModel::openDetails,
-                    onOpenSearch = navigationViewModel::openSearch,
                     onOpenSettings = navigationViewModel::openSettings
                 )
                 AppScreen.Search -> SearchScreen(
                     state = searchState,
                     onQueryChanged = searchViewModel::updateQuery,
                     onSearch = searchViewModel::search,
+                    onContentTypeSelected = searchViewModel::selectContentType,
+                    onYearSelected = searchViewModel::selectYear,
                     onMoveFocus = searchViewModel::moveFocus,
                     onItemSelected = navigationViewModel::openDetails,
                     onBack = navigationViewModel::back

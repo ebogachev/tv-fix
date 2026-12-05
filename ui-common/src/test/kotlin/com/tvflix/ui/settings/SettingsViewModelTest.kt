@@ -48,10 +48,10 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `rutor is the default source and access check stays disabled`() {
+    fun `torrent games is the default source and access check stays disabled`() {
         val viewModel = SettingsViewModel(scope = plainScope())
 
-        assertEquals(CatalogSource.RUTOR, viewModel.state.value.sourceSettings.source)
+        assertEquals(CatalogSource.TORRENTGAMES, viewModel.state.value.sourceSettings.source)
         assertFalse(viewModel.state.value.canCheckAccess)
         assertEquals(AccessCheckState.Idle, viewModel.state.value.accessCheck)
     }

@@ -134,9 +134,13 @@ private fun MetadataBlock(item: CatalogItem) {
                 overflow = TextOverflow.Ellipsis
             )
         }
+        val playbackMeta = "Качество: ${itemQualityLabel(item)} · Размер: ${formatBytes(item.sizeBytes)}"
         Text(
-            "Качество: ${itemQualityLabel(item)} · Размер: ${formatBytes(item.sizeBytes)} · " +
-                "Сиды: ${peersLabel(item.seeds, item.leeches)}",
+            if (item.seeds == 0 && item.leeches == 0) {
+                playbackMeta
+            } else {
+                "$playbackMeta · Сиды: ${peersLabel(item.seeds, item.leeches)}"
+            },
             style = MaterialTheme.typography.titleMedium
         )
     }

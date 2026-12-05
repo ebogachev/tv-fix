@@ -31,8 +31,10 @@ internal fun formatBytes(bytes: Long): String {
 internal fun peersLabel(seeds: Int, leeches: Int): String =
     if (leeches > 0) "$seeds/$leeches" else seeds.toString()
 
-internal fun cardMetaLine(item: CatalogItem): String =
-    "${itemQualityLabel(item)} · ${formatBytes(item.sizeBytes)} · ${peersLabel(item.seeds, item.leeches)}"
+internal fun cardMetaLine(item: CatalogItem): String {
+    val meta = "${itemQualityLabel(item)} · ${formatBytes(item.sizeBytes)}"
+    return if (item.seeds == 0 && item.leeches == 0) meta else "$meta · ${peersLabel(item.seeds, item.leeches)}"
+}
 
 internal fun formatDuration(minutes: Int): String {
     val hours = minutes / 60

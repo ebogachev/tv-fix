@@ -20,7 +20,13 @@ class MainActivity : ComponentActivity() {
     private val dependencies by lazy { AndroidDependencies(applicationContext) }
     private val navigationViewModel = AppNavigationViewModel()
     private val catalogViewModel by lazy {
-        CatalogViewModel(repository = dependencies.catalogRepository)
+        CatalogViewModel(
+            repository = dependencies.catalogRepository,
+            initialSource = dependencies.sourceSettings.source,
+            initialContentType = dependencies.sourceSettings.contentType,
+            initialFilter = dependencies.sourceSettings.filter,
+            onSelectionChanged = dependencies::saveNavigationSettings
+        )
     }
     private val searchViewModel by lazy {
         SearchViewModel(repository = dependencies.catalogRepository)
@@ -51,7 +57,7 @@ class MainActivity : ComponentActivity() {
                         .distinctUntilChanged()
                         .collect { settings ->
                             dependencies.applySourceSettings(settings)
-                            catalogViewModel.selectSource(settings.source)
+                            catalogViewModel.syncSource(settings.source)
                             catalogViewModel.reload()
                         }
                 }

@@ -11,7 +11,7 @@ sealed interface CatalogFilter {
     data class Forum(val forumId: Int, val title: String) : CatalogFilter
 }
 
-enum class CatalogSource { RUTOR, RUTRACKER }
+enum class CatalogSource { RUTOR, RUTRACKER, TORRENTGAMES }
 
 data class CatalogCategory(
     val forumId: Int,

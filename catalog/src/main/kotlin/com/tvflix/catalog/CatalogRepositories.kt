@@ -13,6 +13,7 @@ object CatalogRepositories {
         CatalogSource.RUTRACKER -> RutrackerCatalogRepository(
             HttpRutrackerClient(cookies = rutrackerCookies, userAgent = rutrackerUserAgent)
         )
+        CatalogSource.TORRENTGAMES -> TorrentGamesCatalogRepository(HttpTorrentGamesClient())
     }
 
     /**

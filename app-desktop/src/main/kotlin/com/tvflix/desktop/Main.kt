@@ -31,6 +31,10 @@ fun main() {
     val catalogViewModel = remember {
         CatalogViewModel(
             repository = dependencies.catalogRepository,
+            initialSource = dependencies.sourceSettings.source,
+            initialContentType = dependencies.sourceSettings.contentType,
+            initialFilter = dependencies.sourceSettings.filter,
+            onSelectionChanged = dependencies.settingsStore::saveNavigationSettings,
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         )
     }
@@ -71,7 +75,7 @@ fun main() {
             .distinctUntilChanged()
             .collect { settings ->
                 dependencies.applySourceSettings(settings)
-                catalogViewModel.selectSource(settings.source)
+                catalogViewModel.syncSource(settings.source)
                 catalogViewModel.reload()
             }
     }

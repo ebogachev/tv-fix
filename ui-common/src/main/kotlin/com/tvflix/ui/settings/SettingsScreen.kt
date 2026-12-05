@@ -121,7 +121,11 @@ private fun SourceSection(
         Text("Источник каталога", style = MaterialTheme.typography.titleLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             CatalogSource.entries.forEach { source ->
-                val label = if (source == CatalogSource.RUTOR) "Rutor" else "RuTracker"
+                val label = when (source) {
+                    CatalogSource.RUTOR -> "Rutor"
+                    CatalogSource.RUTRACKER -> "RuTracker"
+                    CatalogSource.TORRENTGAMES -> "Torrent-Games"
+                }
                 val selected = state.sourceSettings.source == source
                 if (selected) {
                     Button(onClick = { onSourceChanged(source) }, modifier = Modifier.tvActivate { onSourceChanged(source) }) {

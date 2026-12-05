@@ -1,4 +1,4 @@
-# Fixtures для парсера rutor
+# Fixtures для парсеров каталогов
 
 Тесты используют только локальные файлы и не обращаются к сети.
 
@@ -28,3 +28,17 @@ torrent-файла. Локальный пример `.torrent` в репозит
 
 `titles.txt` содержит 30 строк: 20 синтетических названий для дополнительных regex-кейсов
 и 10 реальных названий из скачанных каталогов.
+
+## Torrent-Games
+
+05.12.2026 с браузерным User-Agent скачаны реальные страницы `torrent-games.games`:
+
+- `torrent-games/movies.html` — `/load/movieee/`, 24 карточки, есть следующая страница;
+- `torrent-games/new.html` — `/load/novinki_filmyy/`, 24 карточки, есть следующая страница;
+- `torrent-games/details.html` — `/load/movieee/119225-begemot-behemoth-2026-ts-1080p.html`;
+- `torrent-games/search.html` — результат POST DLE-поиска по запросу «Бегемот»;
+- `torrent-games/top-100.html` — `/topmoviee1.html`, 100 мест, из них 5 игровых ссылок.
+
+Карточки находятся в `a.poster-item`, размер — в `.item__label`, постер — в `img`.
+На странице деталей используются `.page__poster`, `.page__list` и `.page__text.full-text`,
+torrent-ссылка находится в `#page__dl`. Тесты используют только локальные файлы.

@@ -9,7 +9,7 @@ import com.tvflix.shared.model.ContentType
 
 /**
  * Delegating [CatalogRepository] that lets the app swap the active catalog source
- * (Rutor/RuTracker) at runtime without recreating view models.
+ * (Rutor/RuTracker/Torrent-Games) at runtime without recreating view models.
  */
 class SwitchableCatalogRepository(
     @Volatile private var delegate: CatalogRepository

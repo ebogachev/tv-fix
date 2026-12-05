@@ -9,7 +9,7 @@ internal object TitleParsing {
         "(?iu)(\\d+(?:[.,]\\d+)?)\\s*(B|KB|MB|GB|TB|KIB|MIB|GIB|TIB|КБ|МБ|ГБ|ТБ)(?![\\p{L}\\d])"
     )
     val seriesRegex = Regex(
-        "(?i)(?:\\bS\\d{1,2}(?:E\\d{1,3})?\\b|\\bSEASON\\s+\\d+\\b|СЕЗОН\\s*\\d+|" +
+        "(?iu)(?:\\bS\\d{1,2}(?:E\\d{1,3})?\\b|\\bSEASON\\s+\\d+\\b|СЕЗОН(?:А|Ы|ОВ)?\\s*\\d+|" +
             "\\bСЕРИИ?\\b|\\[\\d{1,2}[xх]\\d{1,3}(?:[-–—]\\d{1,3})?(?:\\s+из\\s+\\d+)?])"
     )
 

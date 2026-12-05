@@ -2,7 +2,9 @@ package com.tvflix.ui.settings
 
 import com.tvflix.shared.cache.CachePolicy
 import com.tvflix.shared.model.CacheSettings
+import com.tvflix.shared.model.CatalogFilter
 import com.tvflix.shared.model.CatalogSource
+import com.tvflix.shared.model.ContentType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -15,11 +17,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 data class CatalogSourceSettings(
-    val source: CatalogSource = CatalogSource.RUTOR,
+    val source: CatalogSource = CatalogSource.TORRENTGAMES,
     val bbData: String = "",
     val bbSession: String = "",
     val cfClearance: String = "",
-    val userAgent: String = DEFAULT_USER_AGENT
+    val userAgent: String = DEFAULT_USER_AGENT,
+    val contentType: ContentType = ContentType.MOVIE,
+    val filter: CatalogFilter = CatalogFilter.New
 ) {
     // Rutracker authorizes requests by the bb_session cookie; bb_data is the
     // long-lived autologin cookie and is present only with "remember me".

@@ -4,6 +4,7 @@ import com.tvflix.catalog.CatalogRepositories
 import com.tvflix.catalog.RutorCatalogRepository
 import com.tvflix.catalog.RutrackerCatalogRepository
 import com.tvflix.catalog.SwitchableCatalogRepository
+import com.tvflix.catalog.TorrentGamesCatalogRepository
 import com.tvflix.engine.TorrServeEngineRepository
 import com.tvflix.shared.catalog.CatalogRepository
 import com.tvflix.shared.engine.EngineRepository
@@ -60,6 +61,7 @@ class DesktopDependencies(
         when (val repository = switchableCatalog?.current) {
             is RutorCatalogRepository -> repository.resolveMagnet(item)
             is RutrackerCatalogRepository -> repository.resolveMagnet(item)
+            is TorrentGamesCatalogRepository -> repository.resolveMagnet(item)
             else -> null
         }
 

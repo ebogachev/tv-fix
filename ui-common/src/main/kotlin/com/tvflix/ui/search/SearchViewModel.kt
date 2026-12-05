@@ -3,6 +3,7 @@ package com.tvflix.ui.search
 import com.tvflix.shared.catalog.CatalogRepository
 import com.tvflix.shared.mock.MockCatalogRepository
 import com.tvflix.shared.model.CatalogItem
+import com.tvflix.shared.model.ContentType
 import com.tvflix.ui.catalog.GridDirection
 import com.tvflix.ui.catalog.moveGridFocus
 import kotlinx.coroutines.CancellationException
@@ -18,6 +19,9 @@ import kotlinx.coroutines.launch
 
 data class SearchUiState(
     val query: String = "",
+    val contentType: ContentType? = null,
+    val year: Int? = null,
+    val years: List<Int> = emptyList(),
     val results: List<CatalogItem> = emptyList(),
     val isLoading: Boolean = false,
     val error: String? = null,
@@ -32,6 +36,7 @@ class SearchViewModel(
     val state: StateFlow<SearchUiState> = mutableState.asStateFlow()
     private var searchJob: Job? = null
     private var generation = 0
+    private var allResults: List<CatalogItem> = emptyList()
 
     fun updateQuery(query: String) {
         mutableState.value = state.value.copy(query = query)
@@ -43,7 +48,9 @@ class SearchViewModel(
         val requestGeneration = generation
         val query = state.value.query.trim()
         if (query.isEmpty()) {
+            allResults = emptyList()
             mutableState.value = state.value.copy(
+                years = emptyList(),
                 results = emptyList(),
                 isLoading = false,
                 error = null,
@@ -54,10 +61,17 @@ class SearchViewModel(
         mutableState.value = state.value.copy(isLoading = true, error = null, focusedIndex = 0)
         searchJob = scope.launch {
             try {
-                val results = repository.enrichPeers(repository.search(query)).distinctBy { it.id }
+                val results = repository.enrichPeers(
+                    repository.search(query, state.value.contentType)
+                ).distinctBy { it.id }
                 if (requestGeneration != generation) return@launch
+                allResults = results
+                val years = results.mapNotNull { it.year }.distinct().sortedDescending()
+                val year = state.value.year?.takeIf { it in years }
                 mutableState.value = state.value.copy(
-                    results = results,
+                    year = year,
+                    years = years,
+                    results = filterByYear(results, year),
                     isLoading = false,
                     focusedIndex = 0
                 )
@@ -72,6 +86,24 @@ class SearchViewModel(
             }
         }
     }
+
+    fun selectContentType(type: ContentType?) {
+        if (type == state.value.contentType) return
+        mutableState.value = state.value.copy(contentType = type, year = null)
+        search()
+    }
+
+    fun selectYear(year: Int?) {
+        if (year == state.value.year) return
+        mutableState.value = state.value.copy(
+            year = year,
+            results = filterByYear(allResults, year),
+            focusedIndex = 0
+        )
+    }
+
+    private fun filterByYear(items: List<CatalogItem>, year: Int?): List<CatalogItem> =
+        if (year == null) items else items.filter { it.year == year }
 
     fun moveFocus(direction: GridDirection, columns: Int = 4) {
         val current = state.value

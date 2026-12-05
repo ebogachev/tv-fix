@@ -33,7 +33,10 @@ class ModelsTest {
 
     @Test
     fun catalogSourceValues() {
-        assertEquals(listOf(CatalogSource.RUTOR, CatalogSource.RUTRACKER), CatalogSource.entries.toList())
+        assertEquals(
+            listOf(CatalogSource.RUTOR, CatalogSource.RUTRACKER, CatalogSource.TORRENTGAMES),
+            CatalogSource.entries.toList()
+        )
     }
 
     @Test
