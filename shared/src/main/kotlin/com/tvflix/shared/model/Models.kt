@@ -8,7 +8,16 @@ sealed interface CatalogFilter {
     data object New : CatalogFilter
     data class Year(val year: Int) : CatalogFilter
     data class Genre(val slug: String) : CatalogFilter
+    data class Forum(val forumId: Int, val title: String) : CatalogFilter
 }
+
+enum class CatalogSource { RUTOR, RUTRACKER, TORRENTGAMES }
+
+data class CatalogCategory(
+    val forumId: Int,
+    val title: String,
+    val children: List<CatalogCategory> = emptyList()
+)
 
 enum class CatalogGenre(val slug: String, val displayName: String) {
     BOEVIKI("boeviki", "Боевики"),
@@ -32,7 +41,15 @@ data class CatalogItem(
     val seeds: Int,
     val magnet: String,
     val posterUrl: String? = null,
-    val description: String? = null
+    val description: String? = null,
+    val originalTitle: String? = null,
+    val country: String? = null,
+    val genres: List<String> = emptyList(),
+    val durationMinutes: Int? = null,
+    val director: String? = null,
+    val cast: String? = null,
+    val qualityLabel: String? = null,
+    val leeches: Int = 0
 )
 
 data class CatalogPage(

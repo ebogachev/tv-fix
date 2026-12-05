@@ -26,11 +26,13 @@ fun TvFlixApp(
     searchViewModel: SearchViewModel = remember { SearchViewModel() },
     navigationViewModel: AppNavigationViewModel = remember { AppNavigationViewModel() },
     playbackViewModel: PlaybackViewModel = remember { PlaybackViewModel() },
-    settingsViewModel: SettingsViewModel = remember { SettingsViewModel() }
+    settingsViewModel: SettingsViewModel = remember { SettingsViewModel() },
+    onBrowserLogin: (() -> Unit)? = null
 ) {
     val catalogState by catalogViewModel.state.collectAsState()
     val searchState by searchViewModel.state.collectAsState()
     val screen by navigationViewModel.screen.collectAsState()
+    val detailsState by navigationViewModel.detailsState.collectAsState()
     val playbackState by playbackViewModel.state.collectAsState()
     val settingsState by settingsViewModel.state.collectAsState()
     val currentItem = (screen as? AppScreen.Details)?.item ?: navigationViewModel.selectedItem
@@ -41,29 +43,38 @@ fun TvFlixApp(
             when (val currentScreen = screen) {
                 AppScreen.Home -> HomeScreen(
                     state = catalogState,
+                    searchQuery = searchState.query,
+                    onSearchQueryChanged = searchViewModel::updateQuery,
+                    onSearch = {
+                        searchViewModel.search()
+                        navigationViewModel.openSearch()
+                    },
                     onContentTypeSelected = catalogViewModel::selectContentType,
                     onFilterSelected = catalogViewModel::selectFilter,
                     onMoveFocus = catalogViewModel::moveFocus,
                     onLoadNextPage = catalogViewModel::loadNextPage,
                     onItemSelected = navigationViewModel::openDetails,
-                    onOpenSearch = navigationViewModel::openSearch,
                     onOpenSettings = navigationViewModel::openSettings
                 )
                 AppScreen.Search -> SearchScreen(
                     state = searchState,
                     onQueryChanged = searchViewModel::updateQuery,
                     onSearch = searchViewModel::search,
+                    onContentTypeSelected = searchViewModel::selectContentType,
+                    onYearSelected = searchViewModel::selectYear,
                     onMoveFocus = searchViewModel::moveFocus,
                     onItemSelected = navigationViewModel::openDetails,
                     onBack = navigationViewModel::back
                 )
                 is AppScreen.Details -> DetailsScreen(
-                    item = currentScreen.item,
+                    item = detailsState?.item ?: currentScreen.item,
                     playbackState = playbackState,
+                    detailsLoading = detailsState?.isLoadingDetails == true,
+                    detailsError = detailsState?.detailsError,
                     onFileSelected = playbackViewModel::selectFile,
                     onWatch = {
                         playbackViewModel.watch(
-                            item = currentScreen.item,
+                            item = detailsState?.item ?: currentScreen.item,
                             settings = settingsState.settings,
                             freeDiskBytes = settingsState.freeDiskBytes
                         )
@@ -81,7 +92,16 @@ fun TvFlixApp(
                     resolvedCacheBytes = settingsViewModel.resolvedCacheBytes(fileSizeBytes),
                     onAutoChanged = settingsViewModel::setAutoCache,
                     onManualMbChanged = settingsViewModel::setManualCacheMb,
-                    onBack = { navigationViewModel.back() }
+                    onSourceChanged = { source ->
+                        settingsViewModel.selectSource(source)
+                        catalogViewModel.selectSource(source)
+                    },
+                    onBbDataChanged = settingsViewModel::setBbData,
+                    onCfClearanceChanged = settingsViewModel::setCfClearance,
+                    onUserAgentChanged = settingsViewModel::setUserAgent,
+                    onCheckAccess = settingsViewModel::checkAccess,
+                    onBack = { navigationViewModel.back() },
+                    onBrowserLogin = onBrowserLogin
                 )
             }
         }

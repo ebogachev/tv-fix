@@ -55,6 +55,59 @@ class SearchViewModelTest {
         assertNull(viewModel.state.value.error)
     }
 
+    @Test
+    fun `content type is sent to repository and year filters locally`() = runTest {
+        val repository = FilterableSearchRepository()
+        val viewModel = SearchViewModel(
+            repository = repository,
+            scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
+        )
+
+        viewModel.updateQuery("Фильм")
+        viewModel.search()
+        advanceUntilIdle()
+
+        assertEquals(listOf<ContentType?>(null), repository.types)
+        assertEquals(listOf(2026, 2025), viewModel.state.value.years)
+
+        viewModel.selectYear(2025)
+        assertEquals(listOf("series-search"), viewModel.state.value.results.map { it.id })
+
+        viewModel.selectContentType(ContentType.MOVIE)
+        advanceUntilIdle()
+        assertEquals(listOf(null, ContentType.MOVIE), repository.types)
+        assertNull(viewModel.state.value.year)
+        assertEquals(listOf("movie-search"), viewModel.state.value.results.map { it.id })
+    }
+
+    private class FilterableSearchRepository : CatalogRepository {
+        val types = mutableListOf<ContentType?>()
+
+        override suspend fun itemsPage(type: ContentType, filter: CatalogFilter, page: Int): CatalogPage =
+            CatalogPage(emptyList(), page, hasNext = false)
+
+        override suspend fun years(type: ContentType): List<Int> = emptyList()
+
+        override suspend fun search(query: String, type: ContentType?): List<CatalogItem> {
+            types += type
+            return listOf(
+                item("movie-search", ContentType.MOVIE, 2026),
+                item("series-search", ContentType.SERIES, 2025)
+            ).filter { type == null || it.type == type }
+        }
+
+        private fun item(id: String, type: ContentType, year: Int) = CatalogItem(
+            id = id,
+            type = type,
+            title = id,
+            year = year,
+            quality = Quality.FHD_1080,
+            sizeBytes = 1024,
+            seeds = 100,
+            magnet = "magnet:$id"
+        )
+    }
+
     private class RecordingSearchRepository : CatalogRepository {
         val queries = mutableListOf<String>()
         val enrichedTitles = mutableListOf<String>()

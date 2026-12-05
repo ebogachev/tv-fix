@@ -8,3 +8,4 @@ local.properties
 
 bin/
 .kotlin/
+app-desktop/config.db

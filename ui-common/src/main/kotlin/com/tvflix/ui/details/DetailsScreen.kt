@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
@@ -25,19 +26,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tvflix.shared.model.CatalogItem
-import com.tvflix.shared.model.Quality
 import com.tvflix.shared.model.TorrentFile
+import com.tvflix.ui.formatBytes
+import com.tvflix.ui.formatDuration
 import com.tvflix.ui.input.tvActivate
 import com.tvflix.ui.input.tvBack
+import com.tvflix.ui.itemQualityLabel
+import com.tvflix.ui.peersLabel
 import com.tvflix.ui.player.PlaybackUiState
-import java.util.Locale
 
 @Composable
 fun DetailsScreen(
     item: CatalogItem,
     playbackState: PlaybackUiState,
+    detailsLoading: Boolean = false,
+    detailsError: String? = null,
     onWatch: () -> Unit,
     onFileSelected: (TorrentFile) -> Unit,
     onCancelPreload: () -> Unit,
@@ -62,15 +68,24 @@ fun DetailsScreen(
             }
         }
         Text(item.title, style = MaterialTheme.typography.headlineLarge)
+        MetadataBlock(item)
+        if (detailsLoading) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                CircularProgressIndicator(modifier = Modifier.size(20.dp))
+                Text("Загрузка описания…", style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        if (detailsError != null) {
+            Text(detailsError, color = MaterialTheme.colorScheme.error)
+        }
         Text(
             item.description ?: "Описание отсутствует",
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.fillMaxWidth(0.8f)
         )
-        Spacer(Modifier.height(8.dp))
-        Text("Сиды: ${item.seeds}", style = MaterialTheme.typography.titleMedium)
-        Text("Размер: ${formatBytes(item.sizeBytes)}", style = MaterialTheme.typography.titleMedium)
-        Text("Качество: ${qualityLabel(item.quality)}", style = MaterialTheme.typography.titleMedium)
         Button(
             onClick = onWatch,
             enabled = playbackState !is PlaybackUiState.Preloading,
@@ -90,6 +105,44 @@ fun DetailsScreen(
         is PlaybackUiState.Preloading -> CacheLoadingDialog(playbackState, onCancelPreload)
         is PlaybackUiState.SelectingFile -> SeriesPickerDialog(playbackState, onFileSelected, onCancelPreload)
         else -> Unit
+    }
+}
+
+@Composable
+private fun MetadataBlock(item: CatalogItem) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.fillMaxWidth(0.8f)
+    ) {
+        val facts = buildList {
+            item.country?.let { add(it) }
+            item.year?.let { add(it.toString()) }
+            if (item.genres.isNotEmpty()) add(item.genres.joinToString())
+            item.durationMinutes?.let { add(formatDuration(it)) }
+        }
+        if (facts.isNotEmpty()) {
+            Text(facts.joinToString(" · "), style = MaterialTheme.typography.titleMedium)
+        }
+        item.director?.let {
+            Text("Режиссёр: $it", style = MaterialTheme.typography.bodyMedium)
+        }
+        item.cast?.let {
+            Text(
+                "В ролях: $it",
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        val playbackMeta = "Качество: ${itemQualityLabel(item)} · Размер: ${formatBytes(item.sizeBytes)}"
+        Text(
+            if (item.seeds == 0 && item.leeches == 0) {
+                playbackMeta
+            } else {
+                "$playbackMeta · Сиды: ${peersLabel(item.seeds, item.leeches)}"
+            },
+            style = MaterialTheme.typography.titleMedium
+        )
     }
 }
 
@@ -155,26 +208,4 @@ fun CacheLoadingDialog(state: PlaybackUiState.Preloading, onCancel: () -> Unit) 
             TextButton(onClick = onCancel, modifier = Modifier.tvActivate(onCancel)) { Text("Отмена") }
         }
     )
-}
-
-internal fun qualityLabel(quality: Quality): String = when (quality) {
-    Quality.CAMRIP -> "CAMRip"
-    Quality.SD -> "SD"
-    Quality.HD_720 -> "720p HD"
-    Quality.FHD_1080 -> "1080p Full HD"
-    Quality.UHD_2160 -> "2160p UHD"
-    Quality.REMUX -> "REMUX"
-    Quality.UNKNOWN -> "Не указано"
-}
-
-internal fun formatBytes(bytes: Long): String {
-    if (bytes < 1024) return "$bytes Б"
-    val units = listOf("КБ", "МБ", "ГБ", "ТБ")
-    var value = bytes.toDouble()
-    var unitIndex = -1
-    while (value >= 1024 && unitIndex < units.lastIndex) {
-        value /= 1024
-        unitIndex++
-    }
-    return String.format(Locale.US, "%.1f %s", value, units[unitIndex])
 }

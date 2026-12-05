@@ -24,6 +24,31 @@
 
 Модули ui-common/app-* пока не подключены к settings.gradle.kts — их создают агенты.
 
+## Установка на Steam Deck
+
+Готовый пакет содержит приложение, Java и TorrServer: JDK и `sudo` на Steam Deck
+не нужны. Для воспроизведения установите VLC или mpv через Discover.
+
+На компьютере с Linux x86_64 соберите архив:
+
+```bash
+./gradlew :app-desktop:packageSteamDeck
+```
+
+Файл появится по пути
+`app-desktop/build/steam-deck/tv-flix-steam-deck-x86_64.tar.gz`. Скопируйте его на
+Steam Deck и в Desktop Mode выполните:
+
+```bash
+mkdir -p /home/deck/Applications
+tar -xzf tv-flix-steam-deck-x86_64.tar.gz -C /home/deck/Applications
+```
+
+Запуск: `/home/deck/Applications/tv-flix/tv-flix.sh`. Для запуска из Game Mode
+выберите в Steam **Игры → Добавить стороннюю игру** и укажите этот скрипт.
+TV-Flix появится в разделе «Не в Steam». Настройки и кэш сохраняются в
+`~/.cache/tv-flix`. Подробнее: `app-desktop/STEAM-DECK.md`.
+
 ## Порядок агентов
 
 1. Агент 1 (catalog) и агент 2 (engine) — параллельно, промпты в дизайн-документе.
@@ -31,3 +56,62 @@
 3. Агент 4 (app-desktop) — после мержа 1–3.
 
 Каждый агент работает в отдельной ветке; мердж только после зелёных тестов/сборки.
+
+## Режим RuTracker
+
+Кроме Rutor приложение умеет каталог rutracker.org: переключение —
+Настройки → «Источник каталога». Дизайн: `docs/design-rutracker-mode.md`.
+
+### Требование: zapret
+
+Домен rutracker.org заблокирован на уровне провайдера (DPI), поэтому нужен
+системный **zapret**, работающий прозрачно для приложения:
+
+- Linux: установленный zapret (`nfqws`, например `/opt/zapret`); домены
+  `rutracker.org` и `rutracker.net` должны быть в
+  `/opt/zapret/lists/list-general.txt`.
+- Windows: сборка zapret-discord-youtube с теми же доменами в
+  `list-general.txt`.
+
+Встраивать обход в приложение не требуется — трафик идёт через nfqws.
+
+### Вход через браузер (desktop)
+
+Программного логина нет: rutracker защищён Cloudflare Turnstile, поэтому
+авторизация — через встроенный браузер:
+
+1. В Настройках выберите источник **RuTracker** и нажмите
+   **«Войти через браузер»**.
+2. Откроется окно встроенного Chromium (при первом запуске скачивается
+   ~150 МБ нативного браузера в `~/.cache/tv-flix/jcef` — дождитесь
+   загрузки).
+3. Залогиньтесь на rutracker.org как обычно, включая проверку Cloudflare
+   Turnstile.
+4. После входа окно закроется само: приложение заберёт cookies
+   (`bb_data`/`bb_session`, `cf_clearance`) и User-Agent и заполнит поля
+   настроек. Нажмите «Проверить доступ».
+
+### Импорт cookies вручную (запасной вариант)
+
+Если встроенный браузер недоступен, вставьте cookies вручную:
+
+1. Залогиньтесь на rutracker.org в обычном браузере (обычно сессия уже есть).
+2. Откройте DevTools (F12) → Application (Хранилище) → Cookies →
+   `https://rutracker.org` и скопируйте значения `bb_data`
+   (или `bb_session`) и `cf_clearance`.
+3. Во вкладке Network DevTools откройте любой запрос и скопируйте заголовок
+   **User-Agent** браузера — `cf_clearance` привязан к нему.
+4. Вставьте `bb_data`, `cf_clearance` и User-Agent в Настройки TV-Flix
+   (раздел RuTracker) и нажмите «Проверить доступ».
+
+### Протухание cookies
+
+`cf_clearance` живёт обычно недели–месяцы. Если каталог/проверка доступа
+начали возвращать **403** — повторите вход: нажмите «Войти через браузер»
+(или обновите cookies вручную) и проверьте доступ.
+
+### Ограничение Android TV
+
+На Android TV системного zapret нет, поэтому режим RuTracker там может не
+открыться (DPI провайдера режет соединение). Планируется настройка прокси
+(SOCKS5/HTTP) в NetworkConfig.

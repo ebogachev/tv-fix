@@ -31,6 +31,7 @@ class RutorCatalogRepository(
                 CatalogFilter.New -> TOP_PATH
                 is CatalogFilter.Year -> categoryPath(type)
                 is CatalogFilter.Genre -> "/filmi/${filter.slug}/"
+                is CatalogFilter.Forum -> categoryPath(type)
             },
             page
         )

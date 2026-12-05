@@ -4,17 +4,12 @@ import com.tvflix.shared.model.CatalogItem
 import com.tvflix.shared.model.ContentType
 import com.tvflix.shared.model.Quality
 import org.jsoup.Jsoup
-import kotlin.math.roundToLong
 
 internal object RutorParser {
     private const val BASE_URL = "https://rutor.org.in"
     private val yearRegex = Regex("(?<!\\d)((?:19|20)\\d{2})(?!\\d)")
     private val parenthesizedYearRegex = Regex("\\([^)]*?((?:19|20)\\d{2})[^)]*?\\)")
     private val shortDateYearRegex = Regex("(?i)\\d{1,2}[-\\s][\\p{L}]{3,12}[-\\s](\\d{2})(?!\\d)")
-    private val exactSizeRegex = Regex("(?i)\\((\\d+)\\s+Bytes\\)")
-    private val sizeRegex = Regex(
-        "(?iu)(\\d+(?:[.,]\\d+)?)\\s*(B|KB|MB|GB|TB|KIB|MIB|GIB|TIB|КБ|МБ|ГБ|ТБ)(?![\\p{L}\\d])"
-    )
     private val digitsRegex = Regex("\\d+")
     private val torrentIdRegex = Regex("/torrent/(\\d+)")
     private val sourceIdRegex = Regex("-rutor-(\\d+)\\.html(?:$|[?#])")
@@ -25,10 +20,7 @@ internal object RutorParser {
     )
     private val dotsBetweenWordsRegex = Regex("(?<=[\\p{L}\\d])\\.(?=[\\p{L}\\d])")
     private val whitespaceRegex = Regex("\\s+")
-    private val seriesRegex = Regex(
-        "(?i)(?:\\bS\\d{1,2}(?:E\\d{1,3})?\\b|\\bSEASON\\s+\\d+\\b|СЕЗОН\\s*\\d+|" +
-            "\\bСЕРИИ?\\b|\\[\\d{1,2}[xх]\\d{1,3}(?:[-–—]\\d{1,3})?(?:\\s+из\\s+\\d+)?])"
-    )
+    private val seriesRegex = TitleParsing.seriesRegex
     private val peerStatsRegex = Regex(
         "\"(\\d+)\"\\s*:\\s*\\{[^{}]*?\"seeders\"\\s*:\\s*(\\d+)"
     )
@@ -49,7 +41,7 @@ internal object RutorParser {
             val magnet = row.selectFirst("a[href^=\"magnet:\"]")?.attr("href").orEmpty()
             val sizeText = row.selectFirst(".release-size")?.text() ?: cells.asSequence()
                 .map { it.text().replace('\u00a0', ' ') }
-                .firstOrNull { sizeRegex.containsMatchIn(it) }
+                .firstOrNull { TitleParsing.sizeRegex.containsMatchIn(it) }
                 ?: return@mapNotNull null
             val rawTitle = titleLink.text()
             val date = row.selectFirst(".release-day")?.text()
@@ -126,31 +118,9 @@ internal object RutorParser {
         return NormalizedTitle(title, year, detectQuality(decoded))
     }
 
-    fun parseSize(value: String): Long? {
-        val normalized = value.replace('\u00a0', ' ')
-        exactSizeRegex.find(normalized)?.let { return it.groupValues[1].toLongOrNull() }
-        val match = sizeRegex.find(normalized) ?: return null
-        val amount = match.groupValues[1].replace(',', '.').toDoubleOrNull() ?: return null
-        val multiplier = when (match.groupValues[2].uppercase()) {
-            "B" -> 1L
-            "KB", "KIB", "КБ" -> 1024L
-            "MB", "MIB", "МБ" -> 1024L * 1024
-            "GB", "GIB", "ГБ" -> 1024L * 1024 * 1024
-            "TB", "TIB", "ТБ" -> 1024L * 1024 * 1024 * 1024
-            else -> return null
-        }
-        return (amount * multiplier).roundToLong()
-    }
+    fun parseSize(value: String): Long? = TitleParsing.parseSize(value)
 
-    private fun detectQuality(title: String): Quality = when {
-        Regex("(?i)\\b(?:BDREMUX|REMUX)\\b").containsMatchIn(title) -> Quality.REMUX
-        Regex("(?i)\\b(?:2160P|4K|UHD)\\b").containsMatchIn(title) -> Quality.UHD_2160
-        Regex("(?i)\\b1080[PI]\\b").containsMatchIn(title) -> Quality.FHD_1080
-        Regex("(?i)\\b720[PI]\\b").containsMatchIn(title) -> Quality.HD_720
-        Regex("(?i)\\b(?:CAMRIP|CAM|TS|TELECINE)\\b").containsMatchIn(title) -> Quality.CAMRIP
-        Regex("(?i)\\b(?:480P|SD|DVDRIP|HDTV)\\b").containsMatchIn(title) -> Quality.SD
-        else -> Quality.UNKNOWN
-    }
+    private fun detectQuality(title: String): Quality = TitleParsing.detectQuality(title)
 
     private fun yearFromDate(date: String): Int? {
         yearRegex.find(date)?.let { return it.groupValues[1].toInt() }

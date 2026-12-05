@@ -2,8 +2,11 @@ package com.tvflix.ui.catalog
 
 import com.tvflix.shared.catalog.CatalogRepository
 import com.tvflix.shared.mock.MockCatalogRepository
+import com.tvflix.shared.model.CatalogCategory
 import com.tvflix.shared.model.CatalogFilter
+import com.tvflix.shared.model.CatalogGenre
 import com.tvflix.shared.model.CatalogItem
+import com.tvflix.shared.model.CatalogSource
 import com.tvflix.shared.model.ContentType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -18,8 +21,10 @@ import kotlinx.coroutines.launch
 
 data class CatalogUiState(
     val contentType: ContentType = ContentType.MOVIE,
+    val source: CatalogSource = CatalogSource.TORRENTGAMES,
     val filter: CatalogFilter = CatalogFilter.New,
     val years: List<Int> = emptyList(),
+    val categories: List<CatalogCategory> = emptyList(),
     val items: List<CatalogItem> = emptyList(),
     val page: Int = 0,
     val hasNext: Boolean = true,
@@ -28,6 +33,15 @@ data class CatalogUiState(
     val error: String? = null,
     val focusedIndex: Int = 0
 )
+
+internal fun categoryFilter(source: CatalogSource, category: CatalogCategory): CatalogFilter =
+    if (source == CatalogSource.RUTOR) {
+        CatalogGenre.entries.getOrNull(category.forumId - 1)
+            ?.let { CatalogFilter.Genre(it.slug) }
+            ?: CatalogFilter.Forum(category.forumId, category.title)
+    } else {
+        CatalogFilter.Forum(category.forumId, category.title)
+    }
 
 enum class GridDirection { LEFT, RIGHT, UP, DOWN }
 
@@ -50,9 +64,20 @@ fun moveGridFocus(
 
 class CatalogViewModel(
     private val repository: CatalogRepository = MockCatalogRepository(),
+    initialSource: CatalogSource = CatalogSource.TORRENTGAMES,
+    initialContentType: ContentType = ContentType.MOVIE,
+    initialFilter: CatalogFilter = CatalogFilter.New,
+    private val onSelectionChanged: (ContentType, CatalogFilter) -> Unit = { _, _ -> },
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 ) {
-    private val mutableState = MutableStateFlow(CatalogUiState())
+    private val mutableState = MutableStateFlow(
+        CatalogUiState(
+            contentType = initialContentType,
+            source = initialSource,
+            filter = initialFilter,
+            categories = loadCategories(initialSource, initialContentType)
+        )
+    )
     val state: StateFlow<CatalogUiState> = mutableState.asStateFlow()
     private var loadJob: Job? = null
     private var generation = 0
@@ -63,13 +88,50 @@ class CatalogViewModel(
 
     fun selectContentType(type: ContentType) {
         if (type == state.value.contentType) return
-        mutableState.value = state.value.copy(contentType = type, filter = CatalogFilter.New)
+        val filter = CatalogFilter.New
+        mutableState.value = state.value.copy(
+            contentType = type,
+            filter = filter,
+            categories = loadCategories(state.value.source, type)
+        )
+        onSelectionChanged(type, filter)
         reload()
     }
+
+    fun selectSource(source: CatalogSource) {
+        if (source == state.value.source) return
+        val filter = CatalogFilter.New
+        mutableState.value = state.value.copy(
+            source = source,
+            filter = filter,
+            categories = loadCategories(source, state.value.contentType)
+        )
+        onSelectionChanged(state.value.contentType, filter)
+        reload()
+    }
+
+    fun syncSource(source: CatalogSource) {
+        if (source == state.value.source) {
+            mutableState.value = state.value.copy(
+                categories = loadCategories(source, state.value.contentType)
+            )
+        } else {
+            selectSource(source)
+        }
+    }
+
+    private fun loadCategories(source: CatalogSource, type: ContentType): List<CatalogCategory> =
+        when (source) {
+            CatalogSource.RUTOR -> CatalogGenre.entries.mapIndexed { index, genre ->
+                CatalogCategory(forumId = index + 1, title = genre.displayName)
+            }
+            CatalogSource.RUTRACKER, CatalogSource.TORRENTGAMES -> repository.categories(type)
+        }
 
     fun selectFilter(filter: CatalogFilter) {
         if (filter == state.value.filter) return
         mutableState.value = state.value.copy(filter = filter)
+        onSelectionChanged(state.value.contentType, filter)
         reload()
     }
 

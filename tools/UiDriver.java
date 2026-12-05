@@ -41,6 +41,18 @@ public class UiDriver {
                 robot.mousePress(java.awt.event.InputEvent.BUTTON1_DOWN_MASK);
                 robot.mouseRelease(java.awt.event.InputEvent.BUTTON1_DOWN_MASK);
                 System.out.println("click " + x + "," + y);
+            } else if (cmd.equals("type")) {
+                String text = args[++i];
+                for (char ch : text.toCharArray()) {
+                    int code = KeyEvent.getExtendedKeyCodeForChar(ch);
+                    boolean shift = Character.isUpperCase(ch) || "~!@#$%^&*()_+{}|:\"<>?".indexOf(ch) >= 0;
+                    if (shift) robot.keyPress(KeyEvent.VK_SHIFT);
+                    robot.keyPress(code);
+                    robot.keyRelease(code);
+                    if (shift) robot.keyRelease(KeyEvent.VK_SHIFT);
+                    Thread.sleep(90);
+                }
+                System.out.println("type " + text);
             } else if (cmd.equals("sleep")) {
                 Thread.sleep(Long.parseLong(args[++i]) * 1000);
             }

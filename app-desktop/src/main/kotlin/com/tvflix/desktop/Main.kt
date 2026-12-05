@@ -1,16 +1,18 @@
 package com.tvflix.desktop
 
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
-import com.tvflix.catalog.RutorCatalogRepository
 import com.tvflix.engine.TorrServeEngineRepository
+import com.tvflix.desktop.rutracker.RutrackerLoginWindow
 import com.tvflix.ui.TvFlixApp
 import com.tvflix.ui.catalog.CatalogViewModel
+import com.tvflix.ui.navigation.AppNavigationViewModel
 import com.tvflix.ui.player.NoopPreloadOpener
 import com.tvflix.ui.player.PlaybackViewModel
 import com.tvflix.ui.search.SearchViewModel
@@ -18,13 +20,21 @@ import com.tvflix.ui.settings.SettingsViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 
-fun main() = application {
+fun main() {
+    System.setProperty("java.net.preferIPv4Stack", "true")
+    application {
     val dependencies = remember { DesktopDependencies.create() }
     val catalogViewModel = remember {
         CatalogViewModel(
             repository = dependencies.catalogRepository,
+            initialSource = dependencies.sourceSettings.source,
+            initialContentType = dependencies.sourceSettings.contentType,
+            initialFilter = dependencies.sourceSettings.filter,
+            onSelectionChanged = dependencies.settingsStore::saveNavigationSettings,
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         )
     }
@@ -41,13 +51,34 @@ fun main() = application {
             preloadOpener = (dependencies.engineRepository as? TorrServeEngineRepository)
                 ?.let(::TorrServePreloadOpener)
                 ?: NoopPreloadOpener,
-            magnetResolver = { item ->
-                (dependencies.catalogRepository as? RutorCatalogRepository)?.resolveMagnet(item)
-            },
+            magnetResolver = dependencies::resolveMagnet,
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         )
     }
-    val settingsViewModel = remember { SettingsViewModel(dependencies.cacheDir.usableSpace) }
+    val settingsViewModel = remember {
+        SettingsViewModel(
+            freeDiskBytes = dependencies.cacheDir.usableSpace,
+            initialSourceSettings = dependencies.sourceSettings,
+            accessChecker = dependencies::checkRutrackerAccess
+        )
+    }
+    val navigationViewModel = remember {
+        AppNavigationViewModel(
+            repository = dependencies.catalogRepository,
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+        )
+    }
+
+    LaunchedEffect(Unit) {
+        settingsViewModel.state
+            .map { it.sourceSettings }
+            .distinctUntilChanged()
+            .collect { settings ->
+                dependencies.applySourceSettings(settings)
+                catalogViewModel.syncSource(settings.source)
+                catalogViewModel.reload()
+            }
+    }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -70,9 +101,24 @@ fun main() = application {
     ) {
         TvFlixApp(
             catalogViewModel = catalogViewModel,
+            navigationViewModel = navigationViewModel,
             searchViewModel = searchViewModel,
             playbackViewModel = playbackViewModel,
-            settingsViewModel = settingsViewModel
+            settingsViewModel = settingsViewModel,
+            onBrowserLogin = {
+                RutrackerLoginWindow(
+                    onSuccess = { result ->
+                        settingsViewModel.applyBrowserLogin(
+                            bbData = result.bbData,
+                            bbSession = result.bbSession,
+                            cfClearance = result.cfClearance,
+                            userAgent = result.userAgent
+                        )
+                    },
+                    onError = { message -> settingsViewModel.setBrowserLoginError(message) }
+                ).open()
+            }
         )
+    }
     }
 }

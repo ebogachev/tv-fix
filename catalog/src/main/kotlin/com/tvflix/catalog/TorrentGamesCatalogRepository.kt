@@ -1,0 +1,158 @@
+package com.tvflix.catalog
+
+import com.tvflix.shared.catalog.CatalogRepository
+import com.tvflix.shared.model.CatalogCategory
+import com.tvflix.shared.model.CatalogFilter
+import com.tvflix.shared.model.CatalogItem
+import com.tvflix.shared.model.CatalogPage
+import com.tvflix.shared.model.ContentType
+import java.net.URI
+import java.util.concurrent.ConcurrentHashMap
+
+class TorrentGamesCatalogRepository(
+    private val client: TorrentGamesClient,
+    private val cacheTtlMillis: Long = DEFAULT_CACHE_TTL_MILLIS,
+    private val clock: () -> Long = System::currentTimeMillis
+) : CatalogRepository {
+    private val pageCache = ConcurrentHashMap<String, CachedPage>()
+    private val bytesCache = ConcurrentHashMap<String, CachedBytes>()
+    private val detailsUrls = ConcurrentHashMap<String, String>()
+
+    init {
+        require(cacheTtlMillis > 0) { "Cache TTL must be positive" }
+    }
+
+    override suspend fun itemsPage(type: ContentType, filter: CatalogFilter, page: Int): CatalogPage {
+        require(page >= 1) { "Page must be positive" }
+        val basePath = when (filter) {
+            CatalogFilter.New -> NEW_PATH
+            is CatalogFilter.Year -> categoryPath(type)
+            is CatalogFilter.Genre -> genrePath(filter.slug)
+            is CatalogFilter.Forum -> forumPath(type, filter.forumId)
+        }
+        val top100 = filter is CatalogFilter.Forum &&
+            filter.forumId == TorrentGamesCategories.TOP_100_FORUM_ID
+        val path = if (top100 || page == 1) basePath else "${basePath}page/$page/"
+        val html = page(path)
+        val defaultType = if (filter == CatalogFilter.New || top100) ContentType.MOVIE else type
+        val releases = TorrentGamesParser.parseReleases(
+            html,
+            defaultType,
+            seriesCategory = basePath in SERIES_CATEGORIES
+        ).filter { release ->
+            release.item.type == type &&
+                (filter !is CatalogFilter.Year || release.item.year == filter.year)
+        }
+        rememberDetailsUrls(releases)
+        return CatalogPage(
+            items = releases.map { it.item },
+            page = page,
+            hasNext = !top100 && TorrentGamesParser.hasNextPage(html)
+        )
+    }
+
+    override fun categories(type: ContentType): List<CatalogCategory> =
+        TorrentGamesCategories.byType(type)
+
+    override suspend fun details(item: CatalogItem): CatalogItem {
+        val detailsUrl = detailsUrls[item.id] ?: return item
+        val details = TorrentGamesParser.parseDetails(page(relativeUrl(detailsUrl)))
+        return item.copy(
+            sizeBytes = details.sizeBytes ?: item.sizeBytes,
+            posterUrl = details.posterUrl ?: item.posterUrl,
+            description = details.description ?: item.description,
+            genres = details.genres.ifEmpty { item.genres }
+        )
+    }
+
+    override suspend fun years(type: ContentType): List<Int> =
+        TorrentGamesParser.parseReleases(
+            page(categoryPath(type)),
+            ContentType.MOVIE,
+            seriesCategory = type == ContentType.SERIES
+        )
+            .filter { it.item.type == type }
+            .mapNotNull { it.item.year }
+            .distinct()
+            .sortedDescending()
+
+    override suspend fun search(query: String, type: ContentType?): List<CatalogItem> {
+        val trimmedQuery = query.trim()
+        if (trimmedQuery.isEmpty()) return emptyList()
+        val releases = TorrentGamesParser.parseReleases(
+            cachedPage("$SEARCH_CACHE_PREFIX$trimmedQuery") { client.fetchSearch(trimmedQuery) },
+            type ?: ContentType.MOVIE
+        ).filter { release -> type == null || release.item.type == type }
+        rememberDetailsUrls(releases)
+        return releases.map { it.item }
+    }
+
+    suspend fun resolveMagnet(item: CatalogItem): String? {
+        if (item.magnet.startsWith("magnet:")) return item.magnet
+        val detailsUrl = detailsUrls[item.id] ?: return null
+        val details = TorrentGamesParser.parseDetails(page(relativeUrl(detailsUrl)))
+        val downloadId = details.downloadId
+            ?: throw IllegalStateException("No torrent download at $detailsUrl")
+        return TorrentMagnet.fromTorrent(bytes("$DOWNLOAD_PATH$downloadId"))
+    }
+
+    private fun rememberDetailsUrls(releases: List<ParsedRelease>) {
+        releases.forEach { detailsUrls[it.item.id] = it.detailsUrl }
+    }
+
+    private suspend fun page(path: String): String = cachedPage(path) { client.fetchPage(path) }
+
+    private suspend fun cachedPage(key: String, fetch: suspend () -> String): String {
+        val now = clock()
+        pageCache[key]?.let { cached ->
+            if (now - cached.createdAtMillis < cacheTtlMillis) return cached.html
+        }
+        val html = fetch()
+        pageCache[key] = CachedPage(html, now)
+        return html
+    }
+
+    private suspend fun bytes(path: String): ByteArray {
+        val now = clock()
+        bytesCache[path]?.let { cached ->
+            if (now - cached.createdAtMillis < cacheTtlMillis) return cached.bytes
+        }
+        val bytes = client.fetchBytes(path)
+        bytesCache[path] = CachedBytes(bytes, now)
+        return bytes
+    }
+
+    private fun relativeUrl(url: String): String {
+        if (!url.startsWith("http://") && !url.startsWith("https://")) return url
+        val uri = URI.create(url)
+        return uri.rawPath + (uri.rawQuery?.let { "?$it" }.orEmpty())
+    }
+
+    private fun categoryPath(type: ContentType): String = when (type) {
+        ContentType.MOVIE -> MOVIES_PATH
+        ContentType.SERIES -> SERIES_PATH
+    }
+
+    private fun forumPath(type: ContentType, forumId: Int): String =
+        if (forumId == TorrentGamesCategories.TOP_100_FORUM_ID) {
+            TOP_100_PATH
+        } else {
+            TorrentGamesCategories.path(forumId)?.let { genrePath(it) } ?: categoryPath(type)
+        }
+
+    private fun genrePath(slug: String): String = "/load/${slug.trim('/')}/"
+
+    private data class CachedPage(val html: String, val createdAtMillis: Long)
+    private data class CachedBytes(val bytes: ByteArray, val createdAtMillis: Long)
+
+    companion object {
+        const val DEFAULT_CACHE_TTL_MILLIS = 30L * 60 * 1000
+        internal const val NEW_PATH = "/load/novinki_filmyy/"
+        internal const val MOVIES_PATH = "/load/movieee/"
+        internal const val SERIES_PATH = "/load/serialy/"
+        internal const val TOP_100_PATH = "/topmoviee1.html"
+        internal const val DOWNLOAD_PATH = "/index.php?do=download&id="
+        private const val SEARCH_CACHE_PREFIX = "search:"
+        private val SERIES_CATEGORIES = setOf(SERIES_PATH, "/load/anime/")
+    }
+}

@@ -20,8 +20,12 @@ uses `https://rutor.org.in`, so network access is required in real mode.
 ```sh
 ./gradlew :app-desktop:build
 ./gradlew :app-desktop:packageDeb
+./gradlew :app-desktop:packageSteamDeck
 ./gradlew :app-desktop:run
 ```
+
+For Steam Deck installation, see [STEAM-DECK.md](STEAM-DECK.md). The portable
+archive includes Java and TorrServer and does not require `sudo` or a system JDK.
 
 DEB packaging requires JDK packaging tools (`jpackage`) and the native tools it
 invokes on Linux, including `fakeroot` and `dpkg-deb`.
