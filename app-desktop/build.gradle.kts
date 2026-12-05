@@ -80,3 +80,15 @@ tasks.register<Exec>("packageSteamDeck") {
     outputs.file(archive)
     outputs.upToDateWhen { false }
 }
+
+tasks.register<Copy>("packageUbuntu") {
+    group = "distribution"
+    description = "Builds a portable Ubuntu archive with Java and TorrServer."
+    dependsOn("packageSteamDeck")
+
+    from(layout.buildDirectory.file("steam-deck/tv-flix-steam-deck-x86_64.tar.gz")) {
+        rename { "tv-flix-ubuntu-x86_64.tar.gz" }
+    }
+    into(layout.buildDirectory.dir("ubuntu"))
+    outputs.upToDateWhen { false }
+}

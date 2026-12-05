@@ -24,6 +24,21 @@
 
 Модули ui-common/app-* пока не подключены к settings.gradle.kts — их создают агенты.
 
+## Запуск на Ubuntu
+
+Готовый архив для Ubuntu лежит в репозитории:
+`releases/ubuntu/tv-flix-ubuntu-x86_64.tar.gz`. Он содержит приложение, Java и
+TorrServer; системная JDK не требуется.
+
+```bash
+mkdir -p ~/Applications
+curl -L https://github.com/ebogachev/tv-fix/raw/refs/heads/master/releases/ubuntu/tv-flix-ubuntu-x86_64.tar.gz -o /tmp/tv-flix-ubuntu.tar.gz
+tar -xzf /tmp/tv-flix-ubuntu.tar.gz -C ~/Applications
+~/Applications/tv-flix/tv-flix.sh
+```
+
+Для воспроизведения установите VLC или mpv, например `sudo apt install vlc`.
+
 ## Установка на Steam Deck
 
 Готовый исполняемый архив лежит в репозитории:
