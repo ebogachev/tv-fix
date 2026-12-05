@@ -7,7 +7,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URI
+import java.io.InputStream
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 class TorrServePreloadOpener(
     private val engine: TorrServeEngineRepository
@@ -16,10 +18,13 @@ class TorrServePreloadOpener(
         val connection = URI.create(engine.preloadUrl(hash, fileIndex)).toURL().openConnection() as HttpURLConnection
         connection.connectTimeout = 30_000
         connection.readTimeout = 300_000
-        val input = connection.inputStream
+        connection.connect()
+        val inputRef = AtomicReference<InputStream?>(null)
         val closed = AtomicBoolean(false)
         val reader = Thread {
             try {
+                val input = connection.inputStream
+                inputRef.set(input)
                 val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                 while (!closed.get() && input.read(buffer) >= 0) {
                     // Consuming the response drives TorrServe preload mode.
@@ -34,7 +39,7 @@ class TorrServePreloadOpener(
         PreloadHandle {
             if (closed.compareAndSet(false, true)) {
                 try {
-                    input.close()
+                    inputRef.get()?.close()
                 } catch (_: Exception) {
                 }
                 connection.disconnect()
