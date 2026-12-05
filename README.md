@@ -24,6 +24,31 @@
 
 Модули ui-common/app-* пока не подключены к settings.gradle.kts — их создают агенты.
 
+## Установка на Steam Deck
+
+Готовый пакет содержит приложение, Java и TorrServer: JDK и `sudo` на Steam Deck
+не нужны. Для воспроизведения установите VLC или mpv через Discover.
+
+На компьютере с Linux x86_64 соберите архив:
+
+```bash
+./gradlew :app-desktop:packageSteamDeck
+```
+
+Файл появится по пути
+`app-desktop/build/steam-deck/tv-flix-steam-deck-x86_64.tar.gz`. Скопируйте его на
+Steam Deck и в Desktop Mode выполните:
+
+```bash
+mkdir -p /home/deck/Applications
+tar -xzf tv-flix-steam-deck-x86_64.tar.gz -C /home/deck/Applications
+```
+
+Запуск: `/home/deck/Applications/tv-flix/tv-flix.sh`. Для запуска из Game Mode
+выберите в Steam **Игры → Добавить стороннюю игру** и укажите этот скрипт.
+TV-Flix появится в разделе «Не в Steam». Настройки и кэш сохраняются в
+`~/.cache/tv-flix`. Подробнее: `app-desktop/STEAM-DECK.md`.
+
 ## Порядок агентов
 
 1. Агент 1 (catalog) и агент 2 (engine) — параллельно, промпты в дизайн-документе.
