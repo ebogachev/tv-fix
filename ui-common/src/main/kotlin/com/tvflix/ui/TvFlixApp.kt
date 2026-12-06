@@ -72,8 +72,7 @@ fun TvFlixApp(
                     onYearSelected = searchViewModel::selectYear,
                     onMoveFocus = searchViewModel::moveFocus,
                     onItemSelected = navigationViewModel::openDetails,
-                    onBack = navigationViewModel::back,
-                    gamepadActive = gamepadActive
+                    onBack = navigationViewModel::back
                 )
                 is AppScreen.Details -> DetailsScreen(
                     item = detailsState?.item ?: currentScreen.item,

@@ -28,7 +28,7 @@ val NavigationHints = listOf(
 val SearchHints = listOf(
     GamepadHint("A", "ввод/выбрать"),
     GamepadHint("B", "назад"),
-    GamepadHint("D-pad", "клавиатура и результаты")
+    GamepadHint("D-pad", "навигация")
 )
 
 val PlaybackHints = listOf(
