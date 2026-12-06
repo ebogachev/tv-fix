@@ -44,6 +44,7 @@ object TorrentGamesCategories {
     )
 
     val MOVIES: List<CatalogCategory> = listOf(
+        leaf(5, "Аниме"),
         category(
             100, "Драма, комедия и семья",
             leaf(7, "Драмы"),
@@ -88,7 +89,6 @@ object TorrentGamesCategories {
             leaf(32, "Фильмографии")
         ),
         leaf(4, "Мультфильмы"),
-        leaf(5, "Аниме"),
         leaf(6, "Короткометражные"),
         leaf(TOP_100_FORUM_ID, "Топ 100")
     )

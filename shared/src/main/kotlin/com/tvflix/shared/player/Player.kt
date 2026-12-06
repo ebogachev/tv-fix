@@ -9,5 +9,7 @@ interface Player {
 
     suspend fun playbackPositionSeconds(): Long? = null
 
+    suspend fun isPlaying(): Boolean? = null
+
     suspend fun stop()
 }

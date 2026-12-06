@@ -55,6 +55,10 @@ class ExternalProcessPlayer(
         }
     }
 
+    override suspend fun isPlaying(): Boolean = withContext(Dispatchers.IO) {
+        mutex.withLock { process?.isAlive == true }
+    }
+
     override suspend fun stop() = withContext(Dispatchers.IO) {
         mutex.withLock { stopLocked() }
     }

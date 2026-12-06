@@ -16,7 +16,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import java.util.concurrent.TimeoutException
 import kotlin.test.Test
@@ -207,11 +209,9 @@ class PlaybackViewModelTest {
     fun `stop saves current playback position`() = runTest {
         val history = MemoryPlaybackHistoryStore()
         val player = object : Player {
-            private var positionCalls = 0
-
             override suspend fun play(streamUrl: String, title: String) = Unit
-            override suspend fun playbackPositionSeconds(): Long? =
-                if (positionCalls++ == 0) null else 456
+            override suspend fun playbackPositionSeconds(): Long = 456
+            override suspend fun isPlaying(): Boolean = true
             override suspend fun stop() = Unit
         }
         val item = testItem()
@@ -222,11 +222,30 @@ class PlaybackViewModelTest {
         )
 
         viewModel.watch(item, CacheSettings(), FREE_DISK_BYTES)
-        advanceUntilIdle()
+        advanceTimeBy(1_500)
+        runCurrent()
         viewModel.stop()
         advanceUntilIdle()
 
         assertEquals(456, history.get(item.id)?.positionSeconds)
+    }
+
+    @Test
+    fun `closed player clears playing state`() = runTest {
+        val player = object : Player {
+            override suspend fun play(streamUrl: String, title: String) = Unit
+            override suspend fun isPlaying(): Boolean = false
+            override suspend fun stop() = Unit
+        }
+        val viewModel = viewModel(
+            engine = RecordingEngine(mutableListOf(), listOf(videoFile(index = 0))),
+            player = player
+        )
+
+        viewModel.watch(testItem(), CacheSettings(), FREE_DISK_BYTES)
+        advanceUntilIdle()
+
+        assertIs<PlaybackUiState.Idle>(viewModel.state.value)
     }
 
     private fun TestScope.viewModel(

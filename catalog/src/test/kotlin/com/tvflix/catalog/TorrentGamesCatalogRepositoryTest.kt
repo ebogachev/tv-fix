@@ -74,14 +74,26 @@ class TorrentGamesCatalogRepositoryTest {
     }
 
     @Test
+    fun animeCategoryIncludesBothMoviesAndSeries() = runBlocking {
+        val client = FakeClient(mapOf(ANIME_PATH to fixture("torrent-games/movies.html")))
+        val repository = TorrentGamesCatalogRepository(client)
+
+        val anime = repository.items(ContentType.MOVIE, CatalogFilter.Forum(5, "Аниме"))
+
+        assertEquals(24, anime.size)
+        assertTrue(anime.all { it.type == ContentType.SERIES })
+    }
+
+    @Test
     fun returnsGroupedMovieCategories() {
         val repository = TorrentGamesCatalogRepository(FakeClient(emptyMap()))
 
         val categories = repository.categories(ContentType.MOVIE)
 
-        assertEquals("Драма, комедия и семья", categories.first().title)
-        assertEquals(8, categories.first().children.size)
-        assertEquals("Мультфильмы", categories[5].title)
+        assertEquals("Аниме", categories.first().title)
+        assertEquals("Драма, комедия и семья", categories[1].title)
+        assertEquals(8, categories[1].children.size)
+        assertEquals("Мультфильмы", categories[6].title)
         assertEquals(TorrentGamesCategories.TOP_100_FORUM_ID, categories.last().forumId)
         assertEquals("Топ 100", categories.last().title)
         assertEquals(listOf("Сериалы", "Аниме"), repository.categories(ContentType.SERIES).map { it.title })
@@ -203,6 +215,7 @@ class TorrentGamesCatalogRepositoryTest {
         private const val MOVIES_PATH = TorrentGamesCatalogRepository.MOVIES_PATH
         private const val SERIES_PATH = TorrentGamesCatalogRepository.SERIES_PATH
         private const val TOP_100_PATH = TorrentGamesCatalogRepository.TOP_100_PATH
+        private const val ANIME_PATH = TorrentGamesCatalogRepository.ANIME_PATH
         private val TEST_TORRENT = "d4:infod6:lengthi1e4:name4:testee".toByteArray()
         private const val TEST_MAGNET =
             "magnet:?xt=urn:btih:26bbf26111e1f1f37def07e192b2597bdcc49f68"

@@ -187,8 +187,13 @@ class PlaybackViewModel(
         mutableState.value = PlaybackUiState.Playing(streamUrl, title)
         historyJob = scope.launch {
             while (true) {
-                val position = player.playbackPositionSeconds() ?: break
-                savePosition(position)
+                val isPlaying = player.isPlaying() ?: break
+                if (!isPlaying) {
+                    activePlayback = null
+                    mutableState.value = PlaybackUiState.Idle
+                    break
+                }
+                player.playbackPositionSeconds()?.let(::savePosition)
                 delay(HISTORY_SAVE_INTERVAL_MILLIS)
             }
         }

@@ -40,7 +40,7 @@ class TorrentGamesCatalogRepository(
             defaultType,
             seriesCategory = basePath in SERIES_CATEGORIES
         ).filter { release ->
-            release.item.type == type &&
+            (basePath == ANIME_PATH || release.item.type == type) &&
                 (filter !is CatalogFilter.Year || release.item.year == filter.year)
         }
         rememberDetailsUrls(releases)
@@ -151,6 +151,7 @@ class TorrentGamesCatalogRepository(
         internal const val MOVIES_PATH = "/load/movieee/"
         internal const val SERIES_PATH = "/load/serialy/"
         internal const val TOP_100_PATH = "/topmoviee1.html"
+        internal const val ANIME_PATH = "/load/anime/"
         internal const val DOWNLOAD_PATH = "/index.php?do=download&id="
         private const val SEARCH_CACHE_PREFIX = "search:"
         private val SERIES_CATEGORIES = setOf(SERIES_PATH, "/load/anime/")

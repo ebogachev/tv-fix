@@ -66,6 +66,8 @@ class ExternalProcessPlayerTest {
             startedCommand
         )
         assertTrue(player.playbackPositionSeconds()!! >= 1_234)
+        assertTrue(player.isPlaying())
         player.stop()
+        assertEquals(false, player.isPlaying())
     }
 }
