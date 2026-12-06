@@ -69,16 +69,36 @@ class PlaybackViewModel(
     private val engine: EngineRepository = MockEngineRepository(),
     private val player: Player = MockPlayer(),
     private val preloadOpener: PreloadOpener = NoopPreloadOpener,
+    private val historyStore: PlaybackHistoryStore = NoopPlaybackHistoryStore,
     private val magnetResolver: suspend (CatalogItem) -> String? = { null },
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 ) {
     private val mutableState = MutableStateFlow<PlaybackUiState>(PlaybackUiState.Idle)
     val state: StateFlow<PlaybackUiState> = mutableState.asStateFlow()
     private var playbackJob: Job? = null
+    private var historyJob: Job? = null
     private var pendingSelection: PendingSelection? = null
+    private var activePlayback: ActivePlayback? = null
+
+    fun resumePosition(item: CatalogItem): Long? =
+        historyStore.get(item.id)?.positionSeconds?.takeIf { it >= MIN_RESUME_POSITION_SECONDS }
 
     fun watch(item: CatalogItem, settings: CacheSettings, freeDiskBytes: Long) {
+        startWatch(item, settings, freeDiskBytes)
+    }
+
+    fun resume(item: CatalogItem, settings: CacheSettings, freeDiskBytes: Long) {
+        startWatch(item, settings, freeDiskBytes, historyStore.get(item.id))
+    }
+
+    private fun startWatch(
+        item: CatalogItem,
+        settings: CacheSettings,
+        freeDiskBytes: Long,
+        resumeEntry: PlaybackHistoryEntry? = null
+    ) {
         playbackJob?.cancel()
+        historyJob?.cancel()
         pendingSelection = null
         playbackJob = scope.launch {
             val initialCache = CachePolicy.resolve(settings, item.sizeBytes, freeDiskBytes)
@@ -92,7 +112,10 @@ class PlaybackViewModel(
                 val videoFiles = files.filter(::isVideoFile).ifEmpty { files }
                 if (videoFiles.isEmpty()) throw PlaybackException("В раздаче нет доступных файлов")
                 val pending = PendingSelection(item, magnet, info.hash, videoFiles, settings, freeDiskBytes)
-                if (videoFiles.size > 1) {
+                val resumeFile = videoFiles.firstOrNull { it.index == resumeEntry?.file?.index }
+                if (resumeFile != null) {
+                    preloadAndPlay(pending, resumeFile, resumeEntry?.positionSeconds ?: 0)
+                } else if (videoFiles.size > 1) {
                     pendingSelection = pending
                     mutableState.value = PlaybackUiState.SelectingFile(item.title, videoFiles)
                 } else {
@@ -121,7 +144,11 @@ class PlaybackViewModel(
         }
     }
 
-    private suspend fun preloadAndPlay(pending: PendingSelection, file: TorrentFile) {
+    private suspend fun preloadAndPlay(
+        pending: PendingSelection,
+        file: TorrentFile,
+        startPositionSeconds: Long = 0
+    ) {
         val cacheBytes = CachePolicy.resolve(pending.settings, file.sizeBytes, pending.freeDiskBytes)
         engine.setCacheSizeBytes(cacheBytes)
         val info = engine.add(pending.magnet)
@@ -154,8 +181,27 @@ class PlaybackViewModel(
         } else {
             pending.item.title
         }
-        player.play(streamUrl, title)
+        player.play(streamUrl, title, startPositionSeconds)
+        activePlayback = ActivePlayback(pending.item, file)
+        savePosition(startPositionSeconds)
         mutableState.value = PlaybackUiState.Playing(streamUrl, title)
+        historyJob = scope.launch {
+            while (true) {
+                val position = player.playbackPositionSeconds() ?: break
+                savePosition(position)
+                delay(HISTORY_SAVE_INTERVAL_MILLIS)
+            }
+        }
+    }
+
+    suspend fun savePlaybackPosition() {
+        val position = player.playbackPositionSeconds() ?: return
+        savePosition(position)
+    }
+
+    private fun savePosition(positionSeconds: Long) {
+        val active = activePlayback ?: return
+        historyStore.save(PlaybackHistoryEntry(active.item.id, active.file, positionSeconds))
     }
 
     private suspend fun resolveMagnet(item: CatalogItem): String {
@@ -183,9 +229,12 @@ class PlaybackViewModel(
 
     fun stop() {
         playbackJob?.cancel()
+        historyJob?.cancel()
         pendingSelection = null
         scope.launch {
+            savePlaybackPosition()
             player.stop()
+            activePlayback = null
             mutableState.value = PlaybackUiState.Idle
         }
     }
@@ -193,6 +242,11 @@ class PlaybackViewModel(
     fun close() {
         scope.cancel()
     }
+
+    private data class ActivePlayback(
+        val item: CatalogItem,
+        val file: TorrentFile
+    )
 
     private data class PendingSelection(
         val item: CatalogItem,
@@ -206,6 +260,8 @@ class PlaybackViewModel(
     private class PlaybackException(override val message: String) : IllegalStateException(message)
 
     companion object {
+        private const val MIN_RESUME_POSITION_SECONDS = 10L
+        private const val HISTORY_SAVE_INTERVAL_MILLIS = 5_000L
         private val videoExtensions = setOf("avi", "m2ts", "m4v", "mkv", "mov", "mp4", "mpg", "mpeg", "ts", "wmv")
         private const val PRELOAD_TIMEOUT_MILLIS = 5 * 60 * 1000L
 

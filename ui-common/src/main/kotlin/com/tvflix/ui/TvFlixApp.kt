@@ -71,9 +71,19 @@ fun TvFlixApp(
                     playbackState = playbackState,
                     detailsLoading = detailsState?.isLoadingDetails == true,
                     detailsError = detailsState?.detailsError,
+                    resumePositionSeconds = playbackViewModel.resumePosition(
+                        detailsState?.item ?: currentScreen.item
+                    ),
                     onFileSelected = playbackViewModel::selectFile,
                     onWatch = {
                         playbackViewModel.watch(
+                            item = detailsState?.item ?: currentScreen.item,
+                            settings = settingsState.settings,
+                            freeDiskBytes = settingsState.freeDiskBytes
+                        )
+                    },
+                    onResume = {
+                        playbackViewModel.resume(
                             item = detailsState?.item ?: currentScreen.item,
                             settings = settingsState.settings,
                             freeDiskBytes = settingsState.freeDiskBytes

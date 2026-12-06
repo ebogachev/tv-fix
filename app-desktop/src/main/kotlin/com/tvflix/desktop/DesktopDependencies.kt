@@ -23,6 +23,7 @@ class DesktopDependencies(
     val usesMockRepositories: Boolean,
     val cacheDir: File = File(System.getProperty("user.home"), ".cache/tv-flix").apply { mkdirs() },
     val settingsStore: CatalogSourceSettingsStore = CatalogSourceSettingsStore(cacheDir),
+    val playbackHistoryStore: DesktopPlaybackHistoryStore = DesktopPlaybackHistoryStore(cacheDir),
     private val switchableCatalog: SwitchableCatalogRepository? =
         catalogRepository as? SwitchableCatalogRepository
 ) : AutoCloseable {

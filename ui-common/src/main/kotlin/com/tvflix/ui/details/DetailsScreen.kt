@@ -44,7 +44,9 @@ fun DetailsScreen(
     playbackState: PlaybackUiState,
     detailsLoading: Boolean = false,
     detailsError: String? = null,
+    resumePositionSeconds: Long? = null,
     onWatch: () -> Unit,
+    onResume: () -> Unit,
     onFileSelected: (TorrentFile) -> Unit,
     onCancelPreload: () -> Unit,
     onBack: () -> Unit,
@@ -86,12 +88,23 @@ fun DetailsScreen(
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.fillMaxWidth(0.8f)
         )
-        Button(
-            onClick = onWatch,
-            enabled = playbackState !is PlaybackUiState.Preloading,
-            modifier = Modifier.tvActivate(onWatch)
-        ) {
-            Text("Смотреть")
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(
+                onClick = onWatch,
+                enabled = playbackState !is PlaybackUiState.Preloading,
+                modifier = Modifier.tvActivate(onWatch)
+            ) {
+                Text("Смотреть с начала")
+            }
+            if (resumePositionSeconds != null) {
+                Button(
+                    onClick = onResume,
+                    enabled = playbackState !is PlaybackUiState.Preloading,
+                    modifier = Modifier.tvActivate(onResume)
+                ) {
+                    Text("Продолжить с ${formatPlaybackPosition(resumePositionSeconds)}")
+                }
+            }
         }
         if (playbackState is PlaybackUiState.Playing) {
             Text("Воспроизведение запущено", color = MaterialTheme.colorScheme.primary)
@@ -105,6 +118,17 @@ fun DetailsScreen(
         is PlaybackUiState.Preloading -> CacheLoadingDialog(playbackState, onCancelPreload)
         is PlaybackUiState.SelectingFile -> SeriesPickerDialog(playbackState, onFileSelected, onCancelPreload)
         else -> Unit
+    }
+}
+
+private fun formatPlaybackPosition(seconds: Long): String {
+    val hours = seconds / 3600
+    val minutes = seconds % 3600 / 60
+    val remainingSeconds = seconds % 60
+    return if (hours > 0) {
+        "%d:%02d:%02d".format(hours, minutes, remainingSeconds)
+    } else {
+        "%d:%02d".format(minutes, remainingSeconds)
     }
 }
 

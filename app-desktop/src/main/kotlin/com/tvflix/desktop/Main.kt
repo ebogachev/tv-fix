@@ -51,6 +51,7 @@ fun main() {
             preloadOpener = (dependencies.engineRepository as? TorrServeEngineRepository)
                 ?.let(::TorrServePreloadOpener)
                 ?: NoopPreloadOpener,
+            historyStore = dependencies.playbackHistoryStore,
             magnetResolver = dependencies::resolveMagnet,
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         )
@@ -86,6 +87,7 @@ fun main() {
             catalogViewModel.close()
             searchViewModel.close()
             runBlocking {
+                playbackViewModel.savePlaybackPosition()
                 dependencies.player.stop()
                 dependencies.engineRepository.stopServer()
             }

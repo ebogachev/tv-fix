@@ -7,6 +7,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.TimeUnit
 
 class ExternalProcessPlayer(
     private val commands: List<List<String>> = defaultCommands(),
@@ -19,23 +20,38 @@ class ExternalProcessPlayer(
 ) : Player {
     private val mutex = Mutex()
     private var process: Process? = null
+    private var startPositionSeconds = 0L
+    private var startedAtNanos = 0L
 
-    override suspend fun play(streamUrl: String, title: String) = withContext(Dispatchers.IO) {
-        require(streamUrl.isNotBlank()) { "Stream URL must not be blank" }
-        mutex.withLock {
-            stopLocked()
-            val failures = mutableListOf<String>()
-            for (command in commands) {
-                try {
-                    process = startProcess(command + streamUrl)
-                    return@withContext
-                } catch (error: IOException) {
-                    failures += "${command.first()}: ${error.message}"
+    override suspend fun play(streamUrl: String, title: String) = play(streamUrl, title, 0)
+
+    override suspend fun play(streamUrl: String, title: String, startPositionSeconds: Long) =
+        withContext(Dispatchers.IO) {
+            require(streamUrl.isNotBlank()) { "Stream URL must not be blank" }
+            require(startPositionSeconds >= 0) { "Start position must not be negative" }
+            mutex.withLock {
+                stopLocked()
+                val failures = mutableListOf<String>()
+                for (command in commands) {
+                    try {
+                        process = startProcess(command.withStartPosition(startPositionSeconds) + streamUrl)
+                        this@ExternalProcessPlayer.startPositionSeconds = startPositionSeconds
+                        startedAtNanos = System.nanoTime()
+                        return@withContext
+                    } catch (error: IOException) {
+                        failures += "${command.first()}: ${error.message}"
+                    }
                 }
+                throw IllegalStateException(
+                    "No supported player found. Install VLC or mpv (${failures.joinToString("; ")})"
+                )
             }
-            throw IllegalStateException(
-                "No supported player found. Install VLC or mpv (${failures.joinToString("; ")})"
-            )
+        }
+
+    override suspend fun playbackPositionSeconds(): Long? = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            if (process?.isAlive != true) return@withLock null
+            startPositionSeconds + TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - startedAtNanos)
         }
     }
 
@@ -47,6 +63,15 @@ class ExternalProcessPlayer(
         process?.let { running ->
             running.destroy()
             process = null
+        }
+    }
+
+    private fun List<String>.withStartPosition(positionSeconds: Long): List<String> {
+        if (positionSeconds <= 0) return this
+        return when {
+            first() == "vlc" || contains("org.videolan.VLC") -> this + "--start-time=$positionSeconds"
+            first() == "mpv" -> this + "--start=$positionSeconds"
+            else -> this
         }
     }
 

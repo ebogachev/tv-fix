@@ -168,15 +168,78 @@ class PlaybackViewModelTest {
         assertTrue(assertIs<PlaybackUiState.Error>(unavailableViewModel.state.value).message.contains("Движок недоступен"))
     }
 
+    @Test
+    fun `resume opens last selected episode at saved position`() = runTest {
+        val episodes = listOf(
+            videoFile(index = 1, name = "Dexter/S01E01.mkv"),
+            videoFile(index = 2, name = "Dexter/S01E02.mkv")
+        )
+        val item = testItem(type = ContentType.SERIES)
+        val history = MemoryPlaybackHistoryStore(
+            PlaybackHistoryEntry(item.id, episodes[1], 1_234)
+        )
+        var startPosition: Long? = null
+        val player = object : Player {
+            override suspend fun play(streamUrl: String, title: String) = Unit
+
+            override suspend fun play(streamUrl: String, title: String, startPositionSeconds: Long) {
+                startPosition = startPositionSeconds
+            }
+
+            override suspend fun stop() = Unit
+        }
+        val viewModel = viewModel(
+            engine = RecordingEngine(mutableListOf(), episodes),
+            player = player,
+            historyStore = history
+        )
+
+        assertEquals(1_234, viewModel.resumePosition(item))
+        viewModel.resume(item, CacheSettings(), FREE_DISK_BYTES)
+        advanceUntilIdle()
+
+        assertEquals(1_234, startPosition)
+        assertEquals("play/$HASH/2", assertIs<PlaybackUiState.Playing>(viewModel.state.value).streamUrl)
+        assertEquals(episodes[1], history.get(item.id)?.file)
+    }
+
+    @Test
+    fun `stop saves current playback position`() = runTest {
+        val history = MemoryPlaybackHistoryStore()
+        val player = object : Player {
+            private var positionCalls = 0
+
+            override suspend fun play(streamUrl: String, title: String) = Unit
+            override suspend fun playbackPositionSeconds(): Long? =
+                if (positionCalls++ == 0) null else 456
+            override suspend fun stop() = Unit
+        }
+        val item = testItem()
+        val viewModel = viewModel(
+            engine = RecordingEngine(mutableListOf(), listOf(videoFile(index = 0))),
+            player = player,
+            historyStore = history
+        )
+
+        viewModel.watch(item, CacheSettings(), FREE_DISK_BYTES)
+        advanceUntilIdle()
+        viewModel.stop()
+        advanceUntilIdle()
+
+        assertEquals(456, history.get(item.id)?.positionSeconds)
+    }
+
     private fun TestScope.viewModel(
         engine: EngineRepository,
         player: Player = MockPlayer(),
         preloadOpener: PreloadOpener = NoopPreloadOpener,
+        historyStore: PlaybackHistoryStore = NoopPlaybackHistoryStore,
         magnetResolver: suspend (CatalogItem) -> String? = { null }
     ) = PlaybackViewModel(
         engine = engine,
         player = player,
         preloadOpener = preloadOpener,
+        historyStore = historyStore,
         magnetResolver = magnetResolver,
         scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
     )
@@ -192,6 +255,22 @@ class PlaybackViewModelTest {
     private fun recordingPreloadOpener(events: MutableList<String>) = PreloadOpener { hash, fileIndex ->
         events += "openPreload:$hash:$fileIndex"
         PreloadHandle { events += "closePreload:$hash:$fileIndex" }
+    }
+
+    private class MemoryPlaybackHistoryStore(
+        initialEntry: PlaybackHistoryEntry? = null
+    ) : PlaybackHistoryStore {
+        private val entries = mutableMapOf<String, PlaybackHistoryEntry>()
+
+        init {
+            initialEntry?.let { entries[it.itemId] = it }
+        }
+
+        override fun get(itemId: String): PlaybackHistoryEntry? = entries[itemId]
+
+        override fun save(entry: PlaybackHistoryEntry) {
+            entries[entry.itemId] = entry
+        }
     }
 
     private class RecordingEngine(
