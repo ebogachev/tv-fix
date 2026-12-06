@@ -19,6 +19,7 @@ sealed interface AppScreen {
     data object Search : AppScreen
     data class Details(val item: CatalogItem) : AppScreen
     data object Settings : AppScreen
+    data object History : AppScreen
 }
 
 data class DetailsUiState(
@@ -54,6 +55,10 @@ class AppNavigationViewModel(
 
     fun openSettings() {
         if (screen.value != AppScreen.Settings) navigate(AppScreen.Settings)
+    }
+
+    fun openHistory() {
+        if (screen.value != AppScreen.History) navigate(AppScreen.History)
     }
 
     fun back(): Boolean {

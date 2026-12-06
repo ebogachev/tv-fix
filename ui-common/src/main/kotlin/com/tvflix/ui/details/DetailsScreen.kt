@@ -52,7 +52,9 @@ fun DetailsScreen(
     onFileSelected: (TorrentFile) -> Unit,
     onCancelPreload: () -> Unit,
     onBack: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    onPlayAll: () -> Unit = {},
+    lastWatchedFileIndex: Int? = null
 ) {
     val backFocus = remember { FocusRequester() }
     LaunchedEffect(item.id) { backFocus.requestFocus() }
@@ -125,7 +127,13 @@ fun DetailsScreen(
             onQualitySelected,
             onCancelPreload
         )
-        is PlaybackUiState.SelectingFile -> SeriesPickerDialog(playbackState, onFileSelected, onCancelPreload)
+        is PlaybackUiState.SelectingFile -> SeriesPickerDialog(
+            state = playbackState,
+            onFileSelected = onFileSelected,
+            onCancel = onCancelPreload,
+            onPlayAll = onPlayAll,
+            lastWatchedFileIndex = lastWatchedFileIndex
+        )
         else -> Unit
     }
 }
@@ -214,28 +222,42 @@ fun QualityPickerDialog(
 fun SeriesPickerDialog(
     state: PlaybackUiState.SelectingFile,
     onFileSelected: (TorrentFile) -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    onPlayAll: () -> Unit = {},
+    lastWatchedFileIndex: Int? = null
 ) {
     AlertDialog(
         onDismissRequest = onCancel,
         title = { Text("Выберите серию") },
         text = {
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp)
-            ) {
-                items(state.files, key = { it.index }) { file ->
-                    TextButton(
-                        onClick = { onFileSelected(file) },
-                        modifier = Modifier.fillMaxWidth().tvActivate { onFileSelected(file) }
-                    ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            Text(file.name.substringAfterLast('/'))
-                            Text(
-                                formatBytes(file.sizeBytes),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+            Column {
+                Button(
+                    onClick = onPlayAll,
+                    modifier = Modifier.fillMaxWidth().tvActivate(onPlayAll)
+                ) {
+                    Text("▶ Проиграть все файлы (${state.files.size})")
+                }
+                Spacer(Modifier.height(12.dp))
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 380.dp)
+                ) {
+                    items(state.files, key = { it.index }) { file ->
+                        TextButton(
+                            onClick = { onFileSelected(file) },
+                            modifier = Modifier.fillMaxWidth().tvActivate { onFileSelected(file) }
+                        ) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                Text(
+                                    file.name.substringAfterLast('/') +
+                                        if (file.index == lastWatchedFileIndex) "  •  смотрели" else ""
+                                )
+                                Text(
+                                    formatBytes(file.sizeBytes),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
                 }

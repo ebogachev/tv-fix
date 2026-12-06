@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import com.tvflix.ui.catalog.CatalogViewModel
 import com.tvflix.ui.catalog.HomeScreen
 import com.tvflix.ui.details.DetailsScreen
+import com.tvflix.ui.history.HistoryScreen
 import com.tvflix.ui.input.GamepadHintsBar
 import com.tvflix.ui.input.NavigationHints
 import com.tvflix.ui.input.PlaybackHints
@@ -41,6 +42,7 @@ fun TvFlixApp(
     val screen by navigationViewModel.screen.collectAsState()
     val detailsState by navigationViewModel.detailsState.collectAsState()
     val playbackState by playbackViewModel.state.collectAsState()
+    val historyEntries by playbackViewModel.history.collectAsState()
     val settingsState by settingsViewModel.state.collectAsState()
     val currentItem = (screen as? AppScreen.Details)?.item ?: navigationViewModel.selectedItem
     val fileSizeBytes = currentItem?.sizeBytes ?: 2L * 1024 * 1024 * 1024
@@ -62,7 +64,8 @@ fun TvFlixApp(
                     onMoveFocus = catalogViewModel::moveFocus,
                     onLoadNextPage = catalogViewModel::loadNextPage,
                     onItemSelected = navigationViewModel::openDetails,
-                    onOpenSettings = navigationViewModel::openSettings
+                    onOpenSettings = navigationViewModel::openSettings,
+                    onOpenHistory = navigationViewModel::openHistory
                 )
                 AppScreen.Search -> SearchScreen(
                     state = searchState,
@@ -103,7 +106,17 @@ fun TvFlixApp(
                         playbackViewModel.cancelPreload()
                         navigationViewModel.back()
                     },
-                    onOpenSettings = navigationViewModel::openSettings
+                    onOpenSettings = navigationViewModel::openSettings,
+                    onPlayAll = playbackViewModel::playAll,
+                    lastWatchedFileIndex = playbackViewModel.lastWatchedEntry(
+                        detailsState?.item ?: currentScreen.item
+                    )?.file?.index
+                )
+                AppScreen.History -> HistoryScreen(
+                    entries = historyEntries,
+                    onOpen = navigationViewModel::openDetails,
+                    onRemove = playbackViewModel::removeHistory,
+                    onBack = navigationViewModel::back
                 )
                 AppScreen.Settings -> SettingsScreen(
                     state = settingsState,

@@ -81,7 +81,8 @@ fun HomeScreen(
     onMoveFocus: (GridDirection) -> Unit,
     onLoadNextPage: () -> Unit,
     onItemSelected: (CatalogItem) -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    onOpenHistory: () -> Unit = {}
 ) {
     val requesters = remember(state.items) { state.items.map { FocusRequester() } }
     val panelRequesters = remember { mutableMapOf<String, FocusRequester>() }
@@ -114,6 +115,7 @@ fun HomeScreen(
                 onContentTypeSelected = onContentTypeSelected,
                 onFilterSelected = onFilterSelected,
                 onOpenSettings = onOpenSettings,
+                onOpenHistory = onOpenHistory,
                 modifier = Modifier.width(260.dp).fillMaxHeight(),
                 requesters = panelRequesters,
                 focusKey = panelFocusKey,
@@ -167,6 +169,7 @@ private fun CatalogPanel(
     onContentTypeSelected: (ContentType) -> Unit,
     onFilterSelected: (CatalogFilter) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenHistory: () -> Unit,
     onLeaveToGrid: () -> Unit,
     requesters: MutableMap<String, FocusRequester>,
     focusKey: androidx.compose.runtime.MutableState<String?>,
@@ -251,6 +254,7 @@ private fun CatalogPanel(
                 }
             }
         }
+        add(PanelEntry("history", "История", false, 0.dp, onOpenHistory))
         add(PanelEntry("settings", "Настройки", false, 0.dp, onOpenSettings))
     }
 
