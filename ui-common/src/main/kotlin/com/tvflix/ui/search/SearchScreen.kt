@@ -27,6 +27,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import com.tvflix.shared.model.CatalogItem
 import com.tvflix.shared.model.ContentType
@@ -48,6 +53,7 @@ fun SearchScreen(
     gamepadActive: Boolean = false
 ) {
     val queryFocus = remember { FocusRequester() }
+    val keyboardFocus = remember { FocusRequester() }
     val requesters = remember(state.results) { state.results.map { FocusRequester() } }
 
     LaunchedEffect(Unit) { queryFocus.requestFocus() }
@@ -74,6 +80,16 @@ fun SearchScreen(
                 label = { Text("Название фильма или сериала") },
                 singleLine = true,
                 modifier = Modifier.weight(1f).focusRequester(queryFocus).tvActivate(onSearch)
+                    .onKeyEvent { event ->
+                        if (gamepadActive && event.type == KeyEventType.KeyUp &&
+                            event.key == Key.DirectionDown
+                        ) {
+                            keyboardFocus.requestFocus()
+                            true
+                        } else {
+                            false
+                        }
+                    }
             )
             Button(onClick = onSearch, modifier = Modifier.height(56.dp).tvActivate(onSearch)) {
                 Text("Найти")
@@ -83,7 +99,9 @@ fun SearchScreen(
             OnScreenKeyboard(
                 onChar = { onQueryChanged(state.query + it) },
                 onBackspace = { onQueryChanged(state.query.dropLast(1)) },
-                onSearch = onSearch
+                onSearch = onSearch,
+                firstKeyFocus = keyboardFocus,
+                onLeaveUp = { queryFocus.requestFocus() }
             )
         }
         Row(

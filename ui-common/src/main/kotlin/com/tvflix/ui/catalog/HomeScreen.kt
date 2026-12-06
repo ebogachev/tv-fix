@@ -84,6 +84,8 @@ fun HomeScreen(
     val categoryFocus = remember { FocusRequester() }
     val requesters = remember(state.items) { state.items.map { FocusRequester() } }
 
+    LaunchedEffect(Unit) { runCatching { categoryFocus.requestFocus() } }
+
     Column(modifier = Modifier.fillMaxSize().background(Color(0xFF101218)).padding(24.dp)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -110,7 +112,7 @@ fun HomeScreen(
                 modifier = Modifier.width(260.dp).fillMaxHeight(),
                 categoryFocus = categoryFocus,
                 onLeaveToGrid = {
-                    requesters.getOrNull(state.focusedIndex)?.requestFocus()
+                    runCatching { requesters.getOrNull(state.focusedIndex)?.requestFocus() }
                 }
             )
             Spacer(Modifier.width(24.dp))
@@ -293,11 +295,14 @@ internal fun PosterGrid(
     onItemSelected: (CatalogItem) -> Unit,
     onFocusFilters: () -> Unit
 ) {
+    val gridState = rememberLazyGridState()
     LaunchedEffect(focusedIndex, items) {
-        requesters.getOrNull(focusedIndex)?.requestFocus()
+        if (items.isEmpty()) return@LaunchedEffect
+        val index = focusedIndex.coerceIn(0, items.lastIndex)
+        gridState.scrollToItem(index)
+        runCatching { requesters.getOrNull(index)?.requestFocus() }
     }
 
-    val gridState = rememberLazyGridState()
     var scrollbarVisible by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {
