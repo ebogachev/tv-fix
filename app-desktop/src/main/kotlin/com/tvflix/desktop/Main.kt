@@ -2,6 +2,8 @@ package com.tvflix.desktop
 
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -9,11 +11,17 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.tvflix.engine.TorrServeEngineRepository
+import com.tvflix.desktop.gamepad.GamepadActionHandler
+import com.tvflix.desktop.gamepad.GamepadAppAction
+import com.tvflix.desktop.gamepad.GamepadController
+import com.tvflix.desktop.gamepad.JsGamepadReader
 import com.tvflix.desktop.rutracker.RutrackerLoginWindow
+import com.tvflix.shared.model.ContentType
 import com.tvflix.ui.TvFlixApp
 import com.tvflix.ui.catalog.CatalogViewModel
 import com.tvflix.ui.navigation.AppNavigationViewModel
 import com.tvflix.ui.player.NoopPreloadOpener
+import com.tvflix.ui.player.PlaybackUiState
 import com.tvflix.ui.player.PlaybackViewModel
 import com.tvflix.ui.search.SearchViewModel
 import com.tvflix.ui.settings.SettingsViewModel
@@ -72,6 +80,43 @@ fun main() {
         )
     }
 
+    val gamepadController = remember {
+        GamepadController(
+            actionHandler = object : GamepadActionHandler {
+                override fun isPlaying(): Boolean =
+                    playbackViewModel.state.value is PlaybackUiState.Playing
+
+                override fun perform(action: GamepadAppAction) {
+                    when (action) {
+                        GamepadAppAction.OPEN_SEARCH -> navigationViewModel.openSearch()
+                        GamepadAppAction.OPEN_SETTINGS -> navigationViewModel.openSettings()
+                        GamepadAppAction.GO_HOME -> while (navigationViewModel.back()) {
+                        }
+                        GamepadAppAction.NEXT_CONTENT_TYPE -> {
+                            val next = if (catalogViewModel.state.value.contentType == ContentType.MOVIE) {
+                                ContentType.SERIES
+                            } else {
+                                ContentType.MOVIE
+                            }
+                            catalogViewModel.selectContentType(next)
+                        }
+                        GamepadAppAction.STOP_PLAYBACK -> playbackViewModel.stop()
+                    }
+                }
+            }
+        )
+    }
+    val gamepadReader = remember { JsGamepadReader(onEvent = gamepadController::onEvent) }
+    val gamepadActive by gamepadController.active.collectAsState()
+
+    DisposableEffect(Unit) {
+        gamepadReader.start()
+        onDispose {
+            gamepadReader.stop()
+            gamepadController.stop()
+        }
+    }
+
     LaunchedEffect(Unit) {
         settingsViewModel.state
             .map { it.sourceSettings }
@@ -109,6 +154,7 @@ fun main() {
             searchViewModel = searchViewModel,
             playbackViewModel = playbackViewModel,
             settingsViewModel = settingsViewModel,
+            gamepadActive = gamepadActive,
             onBrowserLogin = {
                 RutrackerLoginWindow(
                     onSuccess = { result ->
