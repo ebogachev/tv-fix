@@ -6,6 +6,7 @@ import com.tvflix.shared.mock.MockEngineRepository
 import com.tvflix.shared.model.CacheSettings
 import com.tvflix.shared.model.CatalogItem
 import com.tvflix.shared.model.TorrentFile
+import com.tvflix.shared.model.TorrentVariant
 import com.tvflix.shared.player.Player
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -24,6 +25,7 @@ import java.util.concurrent.TimeoutException
 
 sealed interface PlaybackUiState {
     data object Idle : PlaybackUiState
+    data class SelectingQuality(val title: String, val variants: List<TorrentVariant>) : PlaybackUiState
     data class SelectingFile(val title: String, val files: List<TorrentFile>) : PlaybackUiState
     data class Preloading(
         val title: String,
@@ -72,7 +74,9 @@ class PlaybackViewModel(
     private val player: Player = MockPlayer(),
     private val preloadOpener: PreloadOpener = NoopPreloadOpener,
     private val historyStore: PlaybackHistoryStore = NoopPlaybackHistoryStore,
+    private val variantLoader: suspend (CatalogItem) -> List<TorrentVariant> = { emptyList() },
     private val magnetResolver: suspend (CatalogItem) -> String? = { null },
+    private val variantMagnetResolver: suspend (CatalogItem, TorrentVariant) -> String? = { _, _ -> null },
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 ) {
     private val mutableState = MutableStateFlow<PlaybackUiState>(PlaybackUiState.Idle)
@@ -80,6 +84,7 @@ class PlaybackViewModel(
     private var playbackJob: Job? = null
     private var historyJob: Job? = null
     private var pendingSelection: PendingSelection? = null
+    private var pendingQualitySelection: PendingQualitySelection? = null
     private var activePlayback: ActivePlayback? = null
 
     fun resumePosition(item: CatalogItem): Long? =
@@ -97,16 +102,26 @@ class PlaybackViewModel(
         item: CatalogItem,
         settings: CacheSettings,
         freeDiskBytes: Long,
-        resumeEntry: PlaybackHistoryEntry? = null
+        resumeEntry: PlaybackHistoryEntry? = null,
+        variant: TorrentVariant? = null
     ) {
         playbackJob?.cancel()
         historyJob?.cancel()
         pendingSelection = null
+        pendingQualitySelection = null
         playbackJob = scope.launch {
             val initialCache = CachePolicy.resolve(settings, item.sizeBytes, freeDiskBytes)
             mutableState.value = PlaybackUiState.Preloading(item.title, 0f, initialCache)
             try {
-                val magnet = resolveMagnet(item)
+                if (variant == null && item.magnet.isBlank()) {
+                    val variants = variantLoader(item)
+                    if (variants.size > 1) {
+                        pendingQualitySelection = PendingQualitySelection(item, settings, freeDiskBytes)
+                        mutableState.value = PlaybackUiState.SelectingQuality(item.title, variants)
+                        return@launch
+                    }
+                }
+                val magnet = resolveMagnet(item, variant)
                 engine.startServer()
                 val info = engine.add(magnet)
                 engine.awaitMetadata(info.hash)
@@ -129,6 +144,13 @@ class PlaybackViewModel(
                 showError(error)
             }
         }
+    }
+
+    fun selectQuality(variant: TorrentVariant) {
+        val pending = pendingQualitySelection ?: return
+        val state = state.value
+        if (state !is PlaybackUiState.SelectingQuality || state.variants.none { it.id == variant.id }) return
+        startWatch(pending.item, pending.settings, pending.freeDiskBytes, variant = variant)
     }
 
     fun selectFile(file: TorrentFile) {
@@ -214,14 +236,20 @@ class PlaybackViewModel(
         historyStore.save(PlaybackHistoryEntry(active.item.id, active.file, positionSeconds))
     }
 
-    private suspend fun resolveMagnet(item: CatalogItem): String {
+    private suspend fun resolveMagnet(item: CatalogItem, variant: TorrentVariant?): String {
         if (item.magnet.isNotBlank()) return item.magnet
-        return magnetResolver(item)?.takeIf { it.isNotBlank() }
+        val magnet = if (variant == null) {
+            magnetResolver(item)
+        } else {
+            variantMagnetResolver(item, variant)
+        }
+        return magnet?.takeIf { it.isNotBlank() }
             ?: throw PlaybackException("Не удалось получить magnet-ссылку раздачи")
     }
 
     private fun showError(error: Exception) {
         pendingSelection = null
+        pendingQualitySelection = null
         val message = when (error) {
             is PlaybackException -> error.message
             is TimeoutException -> "Тайм-аут получения метаданных. Проверьте раздачу и TorrServe"
@@ -234,6 +262,7 @@ class PlaybackViewModel(
     fun cancelPreload() {
         playbackJob?.cancel()
         pendingSelection = null
+        pendingQualitySelection = null
         mutableState.value = PlaybackUiState.Idle
     }
 
@@ -241,6 +270,7 @@ class PlaybackViewModel(
         playbackJob?.cancel()
         historyJob?.cancel()
         pendingSelection = null
+        pendingQualitySelection = null
         scope.launch {
             savePlaybackPosition()
             player.stop()
@@ -252,6 +282,12 @@ class PlaybackViewModel(
     fun close() {
         scope.cancel()
     }
+
+    private data class PendingQualitySelection(
+        val item: CatalogItem,
+        val settings: CacheSettings,
+        val freeDiskBytes: Long
+    )
 
     private data class ActivePlayback(
         val item: CatalogItem,

@@ -64,6 +64,11 @@ data class TorrentFile(
     val sizeBytes: Long
 )
 
+data class TorrentVariant(
+    val id: String,
+    val label: String
+)
+
 data class CacheSettings(
     val auto: Boolean = true,
     val manualMb: Int = 64

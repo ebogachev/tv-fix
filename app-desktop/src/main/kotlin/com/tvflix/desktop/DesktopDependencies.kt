@@ -11,6 +11,7 @@ import com.tvflix.shared.engine.EngineRepository
 import com.tvflix.shared.mock.MockCatalogRepository
 import com.tvflix.shared.mock.MockEngineRepository
 import com.tvflix.shared.model.CatalogItem
+import com.tvflix.shared.model.TorrentVariant
 import com.tvflix.shared.player.Player
 import com.tvflix.ui.settings.CatalogSourceSettings
 import org.slf4j.LoggerFactory
@@ -58,11 +59,14 @@ class DesktopDependencies(
         userAgent = sourceSettings.userAgent
     )
 
-    suspend fun resolveMagnet(item: CatalogItem): String? =
+    suspend fun variants(item: CatalogItem): List<TorrentVariant> =
+        (switchableCatalog?.current as? TorrentGamesCatalogRepository)?.variants(item).orEmpty()
+
+    suspend fun resolveMagnet(item: CatalogItem, variantId: String? = null): String? =
         when (val repository = switchableCatalog?.current) {
             is RutorCatalogRepository -> repository.resolveMagnet(item)
             is RutrackerCatalogRepository -> repository.resolveMagnet(item)
-            is TorrentGamesCatalogRepository -> repository.resolveMagnet(item)
+            is TorrentGamesCatalogRepository -> repository.resolveMagnet(item, variantId)
             else -> null
         }
 

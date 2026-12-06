@@ -64,6 +64,18 @@ class TorrentGamesParserTest {
     }
 
     @Test
+    fun parsesSeriesQualityVariantsAndOnlyCurrentDescription() {
+        val details = TorrentGamesParser.parseDetails(fixture("torrent-games/nocturne.html"))
+
+        assertEquals(21, details.variants.size)
+        assertEquals("129751", details.variants.first().id)
+        assertTrue(details.variants.first().label.contains("WEBRip 1080p"))
+        assertTrue(details.variants.any { it.id == "129414" && it.label.contains("WEB-DL 1080p") })
+        assertTrue(details.description.orEmpty().startsWith("Комиссар Йона Линн переезжает"))
+        assertFalse(details.description.orEmpty().contains("Предыдущее описание"))
+    }
+
+    @Test
     fun parsesDlePostSearchResultsAndInfersSeries() {
         val releases = TorrentGamesParser.parseReleases(
             fixture("torrent-games/search.html"),

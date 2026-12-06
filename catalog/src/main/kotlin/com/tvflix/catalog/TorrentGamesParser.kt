@@ -3,6 +3,7 @@ package com.tvflix.catalog
 import com.tvflix.shared.model.CatalogItem
 import com.tvflix.shared.model.ContentType
 import com.tvflix.shared.model.Quality
+import com.tvflix.shared.model.TorrentVariant
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 
@@ -73,6 +74,14 @@ internal object TorrentGamesParser {
         val sizeText = document.select(".page__list li").firstOrNull { row ->
             row.selectFirst("span")?.text()?.trim()?.equals("Размер:", ignoreCase = true) == true
         }?.text()
+        val variants = document.select(".page__text.full-text article.film-version-card").mapNotNull { card ->
+            val link = card.selectFirst("a[href*=do=download][href*=id=]") ?: return@mapNotNull null
+            val id = downloadIdRegex.find(link.attr("href"))?.groupValues?.get(1) ?: return@mapNotNull null
+            val label = card.selectFirst("h3")?.text()?.trim()
+                ?: card.selectFirst("p")?.text()?.trim()
+                ?: "Вариант $id"
+            TorrentVariant(id, label)
+        }.distinctBy { it.id }
         val downloadUrl = document.selectFirst(
             "#page__dl a[href*=do=download][href*=id=], a[href*=do=download][href*=id=]"
         )?.absUrl("href")
@@ -81,7 +90,9 @@ internal object TorrentGamesParser {
                 ?.takeIf { it.isNotBlank() },
             description = body?.let { extractDescription(it) },
             sizeBytes = sizeText?.let { TitleParsing.parseSize(it) },
-            downloadId = downloadUrl?.let { downloadIdRegex.find(it)?.groupValues?.get(1) },
+            downloadId = variants.firstOrNull()?.id
+                ?: downloadUrl?.let { downloadIdRegex.find(it)?.groupValues?.get(1) },
+            variants = variants,
             genres = body?.let { extractField(it, "Жанр") }?.split(',')
                 ?.map { it.trim() }
                 ?.filter { it.isNotEmpty() }
@@ -112,8 +123,11 @@ internal object TorrentGamesParser {
     }
 
     private fun extractDescription(body: Element): String? =
-        extractField(body, "Сюжет") ?: body.text().replace(whitespaceRegex, " ").trim()
-            .takeIf { it.isNotEmpty() }
+        extractField(body, "Сюжет") ?: (body.children().firstOrNull { it.hasClass("media-synopsis") }?.selectFirst("p")
+            ?: body.children().firstOrNull { it.tagName() == "p" })?.text()
+            ?.replace(whitespaceRegex, " ")?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?: extractField(body, "Сюжет")
 
     private fun extractField(body: Element, label: String): String? {
         val fieldRegex = Regex("(?iu)^\\s*$label\\s*:\\s*(.+)$")
@@ -129,5 +143,6 @@ internal data class ParsedTorrentGamesDetails(
     val description: String?,
     val sizeBytes: Long?,
     val downloadId: String?,
+    val variants: List<TorrentVariant> = emptyList(),
     val genres: List<String>
 )

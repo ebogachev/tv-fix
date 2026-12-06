@@ -74,6 +74,7 @@ fun TvFlixApp(
                     resumePositionSeconds = playbackViewModel.resumePosition(
                         detailsState?.item ?: currentScreen.item
                     ),
+                    onQualitySelected = playbackViewModel::selectQuality,
                     onFileSelected = playbackViewModel::selectFile,
                     onWatch = {
                         playbackViewModel.watch(

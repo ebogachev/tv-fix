@@ -52,7 +52,9 @@ fun main() {
                 ?.let(::TorrServePreloadOpener)
                 ?: NoopPreloadOpener,
             historyStore = dependencies.playbackHistoryStore,
-            magnetResolver = dependencies::resolveMagnet,
+            variantLoader = dependencies::variants,
+            magnetResolver = { item -> dependencies.resolveMagnet(item) },
+            variantMagnetResolver = { item, variant -> dependencies.resolveMagnet(item, variant.id) },
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         )
     }

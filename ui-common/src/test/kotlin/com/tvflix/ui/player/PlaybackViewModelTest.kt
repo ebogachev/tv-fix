@@ -8,6 +8,7 @@ import com.tvflix.shared.model.CatalogItem
 import com.tvflix.shared.model.ContentType
 import com.tvflix.shared.model.Quality
 import com.tvflix.shared.model.TorrentFile
+import com.tvflix.shared.model.TorrentVariant
 import com.tvflix.shared.player.Player
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -248,18 +249,52 @@ class PlaybackViewModelTest {
         assertIs<PlaybackUiState.Idle>(viewModel.state.value)
     }
 
+    @Test
+    fun `quality is selected before resolving magnet and starting engine`() = runTest {
+        val variants = listOf(
+            TorrentVariant("1080", "WEB-DL 1080p"),
+            TorrentVariant("720", "WEB-DLRip")
+        )
+        val events = mutableListOf<String>()
+        val item = testItem(type = ContentType.SERIES, magnet = "")
+        val viewModel = viewModel(
+            engine = RecordingEngine(events, listOf(videoFile(index = 0))),
+            variantLoader = { variants },
+            variantMagnetResolver = { _, variant ->
+                events += "resolveVariant:${variant.id}"
+                MAGNET
+            }
+        )
+
+        viewModel.watch(item, CacheSettings(), FREE_DISK_BYTES)
+        advanceUntilIdle()
+
+        assertIs<PlaybackUiState.SelectingQuality>(viewModel.state.value)
+        assertTrue(events.isEmpty())
+
+        viewModel.selectQuality(variants[1])
+        advanceUntilIdle()
+
+        assertEquals("resolveVariant:720", events.first())
+        assertIs<PlaybackUiState.Playing>(viewModel.state.value)
+    }
+
     private fun TestScope.viewModel(
         engine: EngineRepository,
         player: Player = MockPlayer(),
         preloadOpener: PreloadOpener = NoopPreloadOpener,
         historyStore: PlaybackHistoryStore = NoopPlaybackHistoryStore,
-        magnetResolver: suspend (CatalogItem) -> String? = { null }
+        variantLoader: suspend (CatalogItem) -> List<TorrentVariant> = { emptyList() },
+        magnetResolver: suspend (CatalogItem) -> String? = { null },
+        variantMagnetResolver: suspend (CatalogItem, TorrentVariant) -> String? = { _, _ -> null }
     ) = PlaybackViewModel(
         engine = engine,
         player = player,
         preloadOpener = preloadOpener,
         historyStore = historyStore,
+        variantLoader = variantLoader,
         magnetResolver = magnetResolver,
+        variantMagnetResolver = variantMagnetResolver,
         scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
     )
 

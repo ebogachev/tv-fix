@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tvflix.shared.model.CatalogItem
 import com.tvflix.shared.model.TorrentFile
+import com.tvflix.shared.model.TorrentVariant
 import com.tvflix.ui.formatBytes
 import com.tvflix.ui.formatDuration
 import com.tvflix.ui.input.tvActivate
@@ -47,6 +48,7 @@ fun DetailsScreen(
     resumePositionSeconds: Long? = null,
     onWatch: () -> Unit,
     onResume: () -> Unit,
+    onQualitySelected: (TorrentVariant) -> Unit,
     onFileSelected: (TorrentFile) -> Unit,
     onCancelPreload: () -> Unit,
     onBack: () -> Unit,
@@ -86,6 +88,8 @@ fun DetailsScreen(
         Text(
             item.description ?: "Описание отсутствует",
             style = MaterialTheme.typography.bodyLarge,
+            maxLines = 4,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.fillMaxWidth(0.8f)
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -116,6 +120,11 @@ fun DetailsScreen(
 
     when (playbackState) {
         is PlaybackUiState.Preloading -> CacheLoadingDialog(playbackState, onCancelPreload)
+        is PlaybackUiState.SelectingQuality -> QualityPickerDialog(
+            playbackState,
+            onQualitySelected,
+            onCancelPreload
+        )
         is PlaybackUiState.SelectingFile -> SeriesPickerDialog(playbackState, onFileSelected, onCancelPreload)
         else -> Unit
     }
@@ -168,6 +177,37 @@ private fun MetadataBlock(item: CatalogItem) {
             style = MaterialTheme.typography.titleMedium
         )
     }
+}
+
+@Composable
+fun QualityPickerDialog(
+    state: PlaybackUiState.SelectingQuality,
+    onQualitySelected: (TorrentVariant) -> Unit,
+    onCancel: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text("Выберите качество") },
+        text = {
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp)
+            ) {
+                items(state.variants, key = { it.id }) { variant ->
+                    TextButton(
+                        onClick = { onQualitySelected(variant) },
+                        modifier = Modifier.fillMaxWidth().tvActivate { onQualitySelected(variant) }
+                    ) {
+                        Text(variant.label, modifier = Modifier.fillMaxWidth())
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onCancel, modifier = Modifier.tvActivate(onCancel)) { Text("Отмена") }
+        }
+    )
 }
 
 @Composable

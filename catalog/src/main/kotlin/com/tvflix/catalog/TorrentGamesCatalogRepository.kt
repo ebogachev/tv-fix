@@ -7,6 +7,7 @@ import com.tvflix.shared.model.CatalogItem
 import com.tvflix.shared.model.CatalogPage
 import com.tvflix.shared.model.ContentType
 import com.tvflix.shared.model.Quality
+import com.tvflix.shared.model.TorrentVariant
 import java.net.URI
 import java.util.concurrent.ConcurrentHashMap
 
@@ -100,11 +101,16 @@ class TorrentGamesCatalogRepository(
         return releases.map { it.item }
     }
 
-    suspend fun resolveMagnet(item: CatalogItem): String? {
+    suspend fun variants(item: CatalogItem): List<TorrentVariant> {
+        val detailsUrl = detailsUrls[item.id] ?: return emptyList()
+        return TorrentGamesParser.parseDetails(page(relativeUrl(detailsUrl))).variants
+    }
+
+    suspend fun resolveMagnet(item: CatalogItem, variantId: String? = null): String? {
         if (item.magnet.startsWith("magnet:")) return item.magnet
         val detailsUrl = detailsUrls[item.id] ?: return null
         val details = TorrentGamesParser.parseDetails(page(relativeUrl(detailsUrl)))
-        val downloadId = details.downloadId
+        val downloadId = variantId ?: details.downloadId
             ?: throw IllegalStateException("No torrent download at $detailsUrl")
         return TorrentMagnet.fromTorrent(bytes("$DOWNLOAD_PATH$downloadId"))
     }
