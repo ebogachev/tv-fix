@@ -44,7 +44,8 @@ fun SearchScreen(
     onYearSelected: (Int?) -> Unit,
     onMoveFocus: (GridDirection) -> Unit,
     onItemSelected: (CatalogItem) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    gamepadActive: Boolean = false
 ) {
     val queryFocus = remember { FocusRequester() }
     val requesters = remember(state.results) { state.results.map { FocusRequester() } }
@@ -77,6 +78,13 @@ fun SearchScreen(
             Button(onClick = onSearch, modifier = Modifier.height(56.dp).tvActivate(onSearch)) {
                 Text("Найти")
             }
+        }
+        if (gamepadActive) {
+            OnScreenKeyboard(
+                onChar = { onQueryChanged(state.query + it) },
+                onBackspace = { onQueryChanged(state.query.dropLast(1)) },
+                onSearch = onSearch
+            )
         }
         Row(
             verticalAlignment = Alignment.CenterVertically,

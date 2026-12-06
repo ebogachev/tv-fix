@@ -1,5 +1,6 @@
 package com.tvflix.ui
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -12,8 +13,13 @@ import androidx.compose.ui.Modifier
 import com.tvflix.ui.catalog.CatalogViewModel
 import com.tvflix.ui.catalog.HomeScreen
 import com.tvflix.ui.details.DetailsScreen
+import com.tvflix.ui.input.GamepadHintsBar
+import com.tvflix.ui.input.NavigationHints
+import com.tvflix.ui.input.PlaybackHints
+import com.tvflix.ui.input.SearchHints
 import com.tvflix.ui.navigation.AppNavigationViewModel
 import com.tvflix.ui.navigation.AppScreen
+import com.tvflix.ui.player.PlaybackUiState
 import com.tvflix.ui.player.PlaybackViewModel
 import com.tvflix.ui.search.SearchScreen
 import com.tvflix.ui.search.SearchViewModel
@@ -27,7 +33,8 @@ fun TvFlixApp(
     navigationViewModel: AppNavigationViewModel = remember { AppNavigationViewModel() },
     playbackViewModel: PlaybackViewModel = remember { PlaybackViewModel() },
     settingsViewModel: SettingsViewModel = remember { SettingsViewModel() },
-    onBrowserLogin: (() -> Unit)? = null
+    onBrowserLogin: (() -> Unit)? = null,
+    gamepadActive: Boolean = false
 ) {
     val catalogState by catalogViewModel.state.collectAsState()
     val searchState by searchViewModel.state.collectAsState()
@@ -39,7 +46,8 @@ fun TvFlixApp(
     val fileSizeBytes = currentItem?.sizeBytes ?: 2L * 1024 * 1024 * 1024
 
     MaterialTheme(colorScheme = darkColorScheme()) {
-        Surface(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Surface(modifier = Modifier.weight(1f)) {
             when (val currentScreen = screen) {
                 AppScreen.Home -> HomeScreen(
                     state = catalogState,
@@ -64,7 +72,8 @@ fun TvFlixApp(
                     onYearSelected = searchViewModel::selectYear,
                     onMoveFocus = searchViewModel::moveFocus,
                     onItemSelected = navigationViewModel::openDetails,
-                    onBack = navigationViewModel::back
+                    onBack = navigationViewModel::back,
+                    gamepadActive = gamepadActive
                 )
                 is AppScreen.Details -> DetailsScreen(
                     item = detailsState?.item ?: currentScreen.item,
@@ -113,6 +122,16 @@ fun TvFlixApp(
                     onCheckAccess = settingsViewModel::checkAccess,
                     onBack = { navigationViewModel.back() },
                     onBrowserLogin = onBrowserLogin
+                )
+            }
+            }
+            if (gamepadActive) {
+                GamepadHintsBar(
+                    hints = when {
+                        playbackState is PlaybackUiState.Playing -> PlaybackHints
+                        screen is AppScreen.Search -> SearchHints
+                        else -> NavigationHints
+                    }
                 )
             }
         }
