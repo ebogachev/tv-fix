@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.awt.Robot
+import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
@@ -45,9 +46,20 @@ class GamepadController(
 
     fun onEvent(event: GamepadEvent) {
         mutableActive.value = true
+        logEvent(event)
         when (event) {
             is GamepadEvent.Direction -> onDirection(event)
             is GamepadEvent.Button -> if (event.pressed) onButton(event.button)
+        }
+    }
+
+    private fun logEvent(event: GamepadEvent) {
+        runCatching {
+            val text = when (event) {
+                is GamepadEvent.Button -> "button ${event.button} pressed=${event.pressed}"
+                is GamepadEvent.Direction -> "direction ${event.direction} pressed=${event.pressed}"
+            }
+            File(logPath).appendText("${System.currentTimeMillis()} $text playing=${actionHandler.isPlaying()}\n")
         }
     }
 
@@ -88,5 +100,6 @@ class GamepadController(
     companion object {
         private const val REPEAT_INITIAL_DELAY_MS = 400L
         private const val REPEAT_INTERVAL_MS = 120L
+        private val logPath = System.getProperty("user.home") + "/.cache/tv-flix/gamepad.log"
     }
 }
