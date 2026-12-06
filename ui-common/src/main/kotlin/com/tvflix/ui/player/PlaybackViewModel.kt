@@ -35,7 +35,12 @@ sealed interface PlaybackUiState {
         val connectedSeeds: Int = 0
     ) : PlaybackUiState
 
-    data class Playing(val streamUrl: String, val title: String) : PlaybackUiState
+    data class Playing(
+        val streamUrl: String,
+        val title: String,
+        val queuePosition: Int = 1,
+        val queueSize: Int = 1
+    ) : PlaybackUiState
     data class Error(val message: String) : PlaybackUiState
 }
 
@@ -81,6 +86,10 @@ class PlaybackViewModel(
 ) {
     private val mutableState = MutableStateFlow<PlaybackUiState>(PlaybackUiState.Idle)
     val state: StateFlow<PlaybackUiState> = mutableState.asStateFlow()
+    private val mutableHistory = MutableStateFlow(
+        historyStore.all().sortedByDescending { it.updatedAtMillis }
+    )
+    val history: StateFlow<List<PlaybackHistoryEntry>> = mutableHistory.asStateFlow()
     private var playbackJob: Job? = null
     private var historyJob: Job? = null
     private var pendingSelection: PendingSelection? = null
@@ -168,10 +177,37 @@ class PlaybackViewModel(
         }
     }
 
+    /** Проигрывает все файлы раздачи подряд, начиная с последней просмотренной серии. */
+    fun playAll() {
+        val pending = pendingSelection ?: return
+        pendingSelection = null
+        playbackJob = scope.launch {
+            try {
+                val queue = pending.files.sortedBy { it.name.substringAfterLast('/').lowercase() }
+                val lastWatched = historyStore.get(pending.item.id)?.file
+                val startIndex = queue.indexOfFirst { it.index == lastWatched?.index }.coerceAtLeast(0)
+                preloadAndPlay(pending, queue[startIndex], queue = queue, queueIndex = startIndex)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                showError(error)
+            }
+        }
+    }
+
+    fun lastWatchedEntry(item: CatalogItem): PlaybackHistoryEntry? = historyStore.get(item.id)
+
+    fun removeHistory(itemId: String) {
+        historyStore.remove(itemId)
+        mutableHistory.value = mutableHistory.value.filterNot { it.itemId == itemId }
+    }
+
     private suspend fun preloadAndPlay(
         pending: PendingSelection,
         file: TorrentFile,
-        startPositionSeconds: Long = 0
+        startPositionSeconds: Long = 0,
+        queue: List<TorrentFile> = listOf(file),
+        queueIndex: Int = 0
     ) {
         val cacheBytes = CachePolicy.resolve(pending.settings, file.sizeBytes, pending.freeDiskBytes)
         engine.setCacheSizeBytes(cacheBytes)
@@ -209,15 +245,26 @@ class PlaybackViewModel(
             pending.item.title
         }
         player.play(streamUrl, title, startPositionSeconds)
-        activePlayback = ActivePlayback(pending.item, file)
+        activePlayback = ActivePlayback(pending.item, file, queue, queueIndex)
         savePosition(startPositionSeconds)
-        mutableState.value = PlaybackUiState.Playing(streamUrl, title)
+        mutableState.value = PlaybackUiState.Playing(streamUrl, title, queueIndex + 1, queue.size)
         historyJob = scope.launch {
             while (true) {
                 val isPlaying = player.isPlaying() ?: break
                 if (!isPlaying) {
-                    activePlayback = null
-                    mutableState.value = PlaybackUiState.Idle
+                    if (queueIndex + 1 < queue.size) {
+                        // Серия закончилась: запускаем следующую из очереди.
+                        try {
+                            preloadAndPlay(pending, queue[queueIndex + 1], queue = queue, queueIndex = queueIndex + 1)
+                        } catch (error: CancellationException) {
+                            throw error
+                        } catch (error: Exception) {
+                            showError(error)
+                        }
+                    } else {
+                        activePlayback = null
+                        mutableState.value = PlaybackUiState.Idle
+                    }
                     break
                 }
                 player.playbackPositionSeconds()?.let(::savePosition)
@@ -233,7 +280,10 @@ class PlaybackViewModel(
 
     private fun savePosition(positionSeconds: Long) {
         val active = activePlayback ?: return
-        historyStore.save(PlaybackHistoryEntry(active.item.id, active.file, positionSeconds))
+        val entry = PlaybackHistoryEntry(active.item, active.file, positionSeconds)
+        historyStore.save(entry)
+        mutableHistory.value = (mutableHistory.value.filterNot { it.itemId == entry.itemId } + entry)
+            .sortedByDescending { it.updatedAtMillis }
     }
 
     private suspend fun resolveMagnet(item: CatalogItem, variant: TorrentVariant?): String {
@@ -291,7 +341,9 @@ class PlaybackViewModel(
 
     private data class ActivePlayback(
         val item: CatalogItem,
-        val file: TorrentFile
+        val file: TorrentFile,
+        val queue: List<TorrentFile> = emptyList(),
+        val queueIndex: Int = 0
     )
 
     private data class PendingSelection(

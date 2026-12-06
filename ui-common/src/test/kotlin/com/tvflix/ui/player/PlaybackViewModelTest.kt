@@ -107,6 +107,50 @@ class PlaybackViewModelTest {
     }
 
     @Test
+    fun `play all starts from last watched episode and advances to the next one`() = runTest {
+        val episodes = listOf(
+            videoFile(index = 1, name = "Dexter/S01E01.mkv"),
+            videoFile(index = 2, name = "Dexter/S01E02.mkv"),
+            videoFile(index = 3, name = "Dexter/S01E03.mkv")
+        )
+        val item = testItem(type = ContentType.SERIES)
+        val history = MemoryPlaybackHistoryStore(PlaybackHistoryEntry(item, episodes[1], 500))
+        val played = mutableListOf<String>()
+        // Первая серия ещё играет, затем закрывается; вторая закрывается сразу.
+        val playingResponses = ArrayDeque(listOf(true, false, false))
+        val player = object : Player {
+            override suspend fun play(streamUrl: String, title: String) {
+                played += streamUrl
+            }
+
+            override suspend fun play(streamUrl: String, title: String, startPositionSeconds: Long) {
+                played += streamUrl
+            }
+
+            override suspend fun isPlaying(): Boolean =
+                if (playingResponses.isEmpty()) false else playingResponses.removeFirst()
+
+            override suspend fun stop() = Unit
+        }
+        val viewModel = viewModel(
+            engine = RecordingEngine(mutableListOf(), episodes),
+            player = player,
+            historyStore = history
+        )
+
+        viewModel.watch(item, CacheSettings(), FREE_DISK_BYTES)
+        advanceUntilIdle()
+        assertIs<PlaybackUiState.SelectingFile>(viewModel.state.value)
+
+        viewModel.playAll()
+        advanceUntilIdle()
+
+        assertEquals(listOf("play/$HASH/2", "play/$HASH/3"), played)
+        assertIs<PlaybackUiState.Idle>(viewModel.state.value)
+        assertEquals(3, history.get(item.id)?.file?.index)
+    }
+
+    @Test
     fun `blank magnet is resolved before adding torrent`() = runTest {
         val events = mutableListOf<String>()
         val engine = RecordingEngine(events, listOf(videoFile(index = 0)))
@@ -179,7 +223,7 @@ class PlaybackViewModelTest {
         )
         val item = testItem(type = ContentType.SERIES)
         val history = MemoryPlaybackHistoryStore(
-            PlaybackHistoryEntry(item.id, episodes[1], 1_234)
+            PlaybackHistoryEntry(item, episodes[1], 1_234)
         )
         var startPosition: Long? = null
         val player = object : Player {
