@@ -13,7 +13,8 @@ class ExternalProcessPlayerTest {
             ExternalProcessPlayer.defaultCommands().contains(
                 listOf(
                     "flatpak", "run", "org.videolan.VLC",
-                    "--play-and-exit", "--no-video-title-show"
+                    "--play-and-exit", "--no-video-title-show",
+                    "--extraintf=http", "--http-port=8099", "--http-password=tvflix"
                 )
             )
         )

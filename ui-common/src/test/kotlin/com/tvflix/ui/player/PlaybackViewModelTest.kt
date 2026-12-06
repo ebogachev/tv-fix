@@ -107,7 +107,7 @@ class PlaybackViewModelTest {
     }
 
     @Test
-    fun `play all starts from last watched episode and advances to the next one`() = runTest {
+    fun `play all passes playlist to player and tracks current episode`() = runTest {
         val episodes = listOf(
             videoFile(index = 1, name = "Dexter/S01E01.mkv"),
             videoFile(index = 2, name = "Dexter/S01E02.mkv"),
@@ -115,17 +115,17 @@ class PlaybackViewModelTest {
         )
         val item = testItem(type = ContentType.SERIES)
         val history = MemoryPlaybackHistoryStore(PlaybackHistoryEntry(item, episodes[1], 500))
-        val played = mutableListOf<String>()
-        // Первая серия ещё играет, затем закрывается; вторая закрывается сразу.
-        val playingResponses = ArrayDeque(listOf(true, false, false))
+        val playlists = mutableListOf<List<String>>()
+        val playingResponses = ArrayDeque(listOf(true, false))
         val player = object : Player {
-            override suspend fun play(streamUrl: String, title: String) {
-                played += streamUrl
+            override suspend fun play(streamUrl: String, title: String) = Unit
+
+            override suspend fun play(streamUrls: List<String>, title: String, startPositionSeconds: Long) {
+                playlists += streamUrls
             }
 
-            override suspend fun play(streamUrl: String, title: String, startPositionSeconds: Long) {
-                played += streamUrl
-            }
+            override suspend fun playlistFileIndex(): Int = 3
+            override suspend fun playbackPositionSeconds(): Long = 42
 
             override suspend fun isPlaying(): Boolean =
                 if (playingResponses.isEmpty()) false else playingResponses.removeFirst()
@@ -145,9 +145,10 @@ class PlaybackViewModelTest {
         viewModel.playAll()
         advanceUntilIdle()
 
-        assertEquals(listOf("play/$HASH/2", "play/$HASH/3"), played)
+        assertEquals(listOf(listOf("play/$HASH/2", "play/$HASH/3")), playlists)
         assertIs<PlaybackUiState.Idle>(viewModel.state.value)
         assertEquals(3, history.get(item.id)?.file?.index)
+        assertEquals(42, history.get(item.id)?.positionSeconds)
     }
 
     @Test
