@@ -28,7 +28,9 @@ sealed interface PlaybackUiState {
     data class Preloading(
         val title: String,
         val progress: Float,
-        val cacheBytes: Long
+        val cacheBytes: Long,
+        val downloadSpeedBytesPerSecond: Long = 0,
+        val connectedSeeds: Int = 0
     ) : PlaybackUiState
 
     data class Playing(val streamUrl: String, val title: String) : PlaybackUiState
@@ -159,10 +161,13 @@ class PlaybackViewModel(
             try {
                 withTimeout(PRELOAD_TIMEOUT_MILLIS) {
                     engine.preloadProgress(info.hash).collect { progress ->
+                        val stats = runCatching { engine.downloadStats(info.hash) }.getOrNull()
                         mutableState.value = PlaybackUiState.Preloading(
                             title = pending.item.title,
                             progress = progress.coerceIn(0f, 1f),
-                            cacheBytes = cacheBytes
+                            cacheBytes = cacheBytes,
+                            downloadSpeedBytesPerSecond = stats?.speedBytesPerSecond ?: 0,
+                            connectedSeeds = stats?.connectedSeeds ?: 0
                         )
                     }
                 }

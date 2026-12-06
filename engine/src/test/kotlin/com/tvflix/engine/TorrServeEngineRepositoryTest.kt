@@ -67,6 +67,26 @@ class TorrServeEngineRepositoryTest {
     }
 
     @Test
+    fun reportsDownloadSpeedAndConnectedSeeds() = runBlocking {
+        val api = FakeTorrServeApi(
+            statuses = ArrayDeque(
+                listOf(
+                    status(preloadedBytes = 25, preloadSize = 100).copy(
+                        downloadSpeedBytesPerSecond = 2_500_000,
+                        connectedSeeds = 7
+                    )
+                )
+            )
+        )
+        val repository = repository(api)
+
+        val stats = repository.downloadStats("abc")
+
+        assertEquals(2_500_000, stats.speedBytesPerSecond)
+        assertEquals(7, stats.connectedSeeds)
+    }
+
+    @Test
     fun mapsTorrentFilesAfterMetadataArrives() = runBlocking {
         val api = FakeTorrServeApi(
             statuses = ArrayDeque(

@@ -111,6 +111,47 @@ class TorrentGamesCatalogRepositoryTest {
     }
 
     @Test
+    fun newSeriesScansPastMovieOnlyPage() = runBlocking {
+        val emptyFirstPage = "<link rel=\"next\" href=\"/load/novinki_filmyy/page/2/\">"
+        val client = FakeClient(
+            mapOf(
+                NEW_PATH to emptyFirstPage,
+                "${NEW_PATH}page/2/" to fixture("torrent-games/movies.html")
+            )
+        )
+        val repository = TorrentGamesCatalogRepository(client)
+
+        val result = repository.itemsPage(ContentType.SERIES, CatalogFilter.New, 1)
+
+        assertEquals(2, result.page)
+        assertTrue(result.items.isNotEmpty())
+        assertTrue(result.items.all { it.type == ContentType.SERIES })
+    }
+
+    @Test
+    fun scansNextPagesUntilFilteredSeriesAreFound() = runBlocking {
+        val emptyFirstPage = "<link rel=\"next\" href=\"/load/serialy/page/2/\">"
+        val client = FakeClient(
+            mapOf(
+                SERIES_PATH to emptyFirstPage,
+                "${SERIES_PATH}page/2/" to fixture("torrent-games/movies.html")
+            )
+        )
+        val repository = TorrentGamesCatalogRepository(client)
+
+        val result = repository.itemsPage(
+            ContentType.SERIES,
+            CatalogFilter.Forum(TorrentGamesCategories.SERIES_4K_FORUM_ID, "Сериалы в 4K"),
+            1
+        )
+
+        assertEquals(2, result.page)
+        assertTrue(result.items.isNotEmpty())
+        assertTrue(result.items.all { it.quality == Quality.UHD_2160 })
+        assertEquals(listOf(SERIES_PATH, "${SERIES_PATH}page/2/"), client.pageRequests)
+    }
+
+    @Test
     fun returnsGroupedMovieCategories() {
         val repository = TorrentGamesCatalogRepository(FakeClient(emptyMap()))
 

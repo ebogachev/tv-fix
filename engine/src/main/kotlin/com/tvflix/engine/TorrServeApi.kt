@@ -11,7 +11,9 @@ internal data class TorrentStatus(
     val title: String,
     val files: List<TorrentFile>,
     val preloadedBytes: Long,
-    val preloadSize: Long
+    val preloadSize: Long,
+    val downloadSpeedBytesPerSecond: Long = 0,
+    val connectedSeeds: Int = 0
 )
 
 internal interface TorrServeApi {
@@ -115,7 +117,9 @@ internal class HttpTorrServeApi(
             title = torrent.jsonString("title").ifEmpty { torrent.jsonString("name", hash) },
             files = files,
             preloadedBytes = torrent.jsonLong("preloaded_bytes"),
-            preloadSize = torrent.jsonLong("preload_size")
+            preloadSize = torrent.jsonLong("preload_size"),
+            downloadSpeedBytesPerSecond = torrent.jsonLong("download_speed"),
+            connectedSeeds = torrent.jsonLong("connected_seeders").toInt()
         )
     }
 }

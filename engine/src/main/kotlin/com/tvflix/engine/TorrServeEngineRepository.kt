@@ -1,5 +1,6 @@
 package com.tvflix.engine
 
+import com.tvflix.shared.engine.DownloadStats
 import com.tvflix.shared.engine.EngineRepository
 import com.tvflix.shared.engine.TorrentInfo
 import com.tvflix.shared.model.TorrentFile
@@ -127,6 +128,14 @@ class TorrServeEngineRepository internal constructor(
             if (progress == 1.0f) break
             delay(pollIntervalMillis)
         }
+    }
+
+    override suspend fun downloadStats(hash: String): DownloadStats = withContext(Dispatchers.IO) {
+        val status = api.get(hash)
+        DownloadStats(
+            speedBytesPerSecond = status.downloadSpeedBytesPerSecond.coerceAtLeast(0),
+            connectedSeeds = status.connectedSeeds.coerceAtLeast(0)
+        )
     }
 
     override suspend fun setCacheSizeBytes(preloadBytes: Long) = withContext(Dispatchers.IO) {

@@ -225,6 +225,8 @@ fun CacheLoadingDialog(state: PlaybackUiState.Preloading, onCancel: () -> Unit) 
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text("%.1f%% · кэш %s".format(state.progress * 100, formatBytes(state.cacheBytes)))
+                Text("Скорость: ${formatBytes(state.downloadSpeedBytesPerSecond)}/с")
+                Text("Подключено сидов: ${state.connectedSeeds}")
             }
         },
         confirmButton = {},

@@ -9,6 +9,11 @@ data class TorrentInfo(
     val files: List<TorrentFile>
 )
 
+data class DownloadStats(
+    val speedBytesPerSecond: Long = 0,
+    val connectedSeeds: Int = 0
+)
+
 interface EngineRepository {
     suspend fun startServer()
     suspend fun stopServer()
@@ -18,6 +23,7 @@ interface EngineRepository {
     fun streamUrl(hash: String, fileIndex: Int): String
     /** 0.0..1.0, обновление раз в секунду до достижения preloadSize */
     fun preloadProgress(hash: String): Flow<Float>
+    suspend fun downloadStats(hash: String): DownloadStats = DownloadStats()
     suspend fun setCacheSizeBytes(preloadBytes: Long)
     suspend fun remove(hash: String)
 }

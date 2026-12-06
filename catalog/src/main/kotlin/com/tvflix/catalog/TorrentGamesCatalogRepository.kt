@@ -35,24 +35,33 @@ class TorrentGamesCatalogRepository(
         val top100 = forumId == TorrentGamesCategories.TOP_100_FORUM_ID
         val only4k = forumId == TorrentGamesCategories.MOVIES_4K_FORUM_ID ||
             forumId == TorrentGamesCategories.SERIES_4K_FORUM_ID
-        val path = if (top100 || page == 1) basePath else "${basePath}page/$page/"
-        val html = page(path)
-        val defaultType = if (filter == CatalogFilter.New || top100) ContentType.MOVIE else type
-        val releases = TorrentGamesParser.parseReleases(
-            html,
-            defaultType,
-            seriesCategory = basePath in SERIES_CATEGORIES
-        ).filter { release ->
-            (basePath == ANIME_PATH || release.item.type == type) &&
-                (!only4k || release.item.quality == Quality.UHD_2160) &&
-                (filter !is CatalogFilter.Year || release.item.year == filter.year)
+        var currentPage = page
+        var scannedPages = 0
+        while (true) {
+            val path = if (top100 || currentPage == 1) basePath else "${basePath}page/$currentPage/"
+            val html = page(path)
+            val defaultType = if (filter == CatalogFilter.New || top100) ContentType.MOVIE else type
+            val releases = TorrentGamesParser.parseReleases(
+                html,
+                defaultType,
+                seriesCategory = basePath in SERIES_CATEGORIES
+            ).filter { release ->
+                (basePath == ANIME_PATH || release.item.type == type) &&
+                    (!only4k || release.item.quality == Quality.UHD_2160) &&
+                    (filter !is CatalogFilter.Year || release.item.year == filter.year)
+            }
+            rememberDetailsUrls(releases)
+            val hasNext = !top100 && TorrentGamesParser.hasNextPage(html)
+            scannedPages++
+            if (releases.isNotEmpty() || !hasNext || scannedPages >= MAX_FILTERED_PAGE_SCAN) {
+                return CatalogPage(
+                    items = releases.map { it.item },
+                    page = currentPage,
+                    hasNext = hasNext
+                )
+            }
+            currentPage++
         }
-        rememberDetailsUrls(releases)
-        return CatalogPage(
-            items = releases.map { it.item },
-            page = page,
-            hasNext = !top100 && TorrentGamesParser.hasNextPage(html)
-        )
     }
 
     override fun categories(type: ContentType): List<CatalogCategory> =
@@ -158,6 +167,7 @@ class TorrentGamesCatalogRepository(
         internal const val ANIME_PATH = "/load/anime/"
         internal const val DOWNLOAD_PATH = "/index.php?do=download&id="
         private const val SEARCH_CACHE_PREFIX = "search:"
+        private const val MAX_FILTERED_PAGE_SCAN = 20
         private val SERIES_CATEGORIES = setOf(SERIES_PATH, "/load/anime/")
     }
 }
