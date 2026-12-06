@@ -53,6 +53,10 @@ class ExternalProcessPlayer(
     companion object {
         fun defaultCommands(): List<List<String>> = listOf(
             listOf("vlc", "--play-and-exit", "--no-video-title-show"),
+            listOf(
+                "flatpak", "run", "org.videolan.VLC",
+                "--play-and-exit", "--no-video-title-show"
+            ),
             listOf("mpv", "--force-window=yes")
         )
     }

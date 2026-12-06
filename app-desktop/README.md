@@ -5,9 +5,10 @@ Compose Multiplatform desktop application for Linux/JVM 11. The window defaults 
 
 ## Runtime dependencies
 
-Playback uses an external process: VLC is tried first, then mpv. Install either
-`vlc` or `mpv` and make it available on `PATH`; no libvlc/vlcj installation is
-required. Player stdout/stderr is discarded.
+Playback uses an external process: native VLC, Flatpak VLC (`org.videolan.VLC`),
+then mpv. Install VLC through Discover or make `vlc`/`mpv` available on `PATH`;
+no libvlc/vlcj installation is required. Player output is appended to
+`/tmp/tvflix-player.log`.
 
 The real engine requires a TorrServe Server executable configured with the
 `TVFLIX_TORRSERVER_BINARY` environment variable or the `tvflix.torrserver.binary`
