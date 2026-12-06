@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.rememberScrollbarAdapter
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -64,6 +65,7 @@ import com.tvflix.shared.model.CatalogItem
 import com.tvflix.shared.model.ContentType
 import com.tvflix.ui.cardMetaLine
 import com.tvflix.ui.input.tvActivate
+import kotlinx.coroutines.launch
 
 private const val GRID_COLUMNS = 4
 private const val PREFETCH_ITEM_COUNT = 4
@@ -81,10 +83,13 @@ fun HomeScreen(
     onItemSelected: (CatalogItem) -> Unit,
     onOpenSettings: () -> Unit
 ) {
-    val categoryFocus = remember { FocusRequester() }
     val requesters = remember(state.items) { state.items.map { FocusRequester() } }
+    val panelRequesters = remember { mutableMapOf<String, FocusRequester>() }
+    val panelFocusKey = remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(Unit) { runCatching { categoryFocus.requestFocus() } }
+    LaunchedEffect(Unit) {
+        runCatching { panelRequesters["type_MOVIE"]?.requestFocus() }
+    }
 
     Column(modifier = Modifier.fillMaxSize().background(Color(0xFF101218)).padding(24.dp)) {
         Row(
@@ -110,7 +115,8 @@ fun HomeScreen(
                 onFilterSelected = onFilterSelected,
                 onOpenSettings = onOpenSettings,
                 modifier = Modifier.width(260.dp).fillMaxHeight(),
-                categoryFocus = categoryFocus,
+                requesters = panelRequesters,
+                focusKey = panelFocusKey,
                 onLeaveToGrid = {
                     runCatching { requesters.getOrNull(state.focusedIndex)?.requestFocus() }
                 }
@@ -134,13 +140,26 @@ fun HomeScreen(
                         onMoveFocus = onMoveFocus,
                         onLoadNext = onLoadNextPage,
                         onItemSelected = onItemSelected,
-                        onFocusFilters = { categoryFocus.requestFocus() }
+                        onFocusFilters = {
+                            runCatching {
+                                panelRequesters[panelFocusKey.value]?.requestFocus()
+                                    ?: panelRequesters["type_MOVIE"]?.requestFocus()
+                            }
+                        }
                     )
                 }
             }
         }
     }
 }
+
+private data class PanelEntry(
+    val key: String,
+    val text: String,
+    val selected: Boolean,
+    val indent: androidx.compose.ui.unit.Dp,
+    val onClick: () -> Unit
+)
 
 @Composable
 private fun CatalogPanel(
@@ -149,42 +168,35 @@ private fun CatalogPanel(
     onFilterSelected: (CatalogFilter) -> Unit,
     onOpenSettings: () -> Unit,
     onLeaveToGrid: () -> Unit,
-    categoryFocus: FocusRequester,
+    requesters: MutableMap<String, FocusRequester>,
+    focusKey: androidx.compose.runtime.MutableState<String?>,
     modifier: Modifier = Modifier
 ) {
     var expandedType by remember { mutableStateOf(state.contentType) }
     var yearsExpanded by remember { mutableStateOf(false) }
     var expandedForumId by remember(state.contentType, state.source) { mutableStateOf<Int?>(null) }
 
-    Column(
-        modifier = modifier.verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Text("TV-Flix", style = MaterialTheme.typography.headlineMedium, color = Color.White)
-        Spacer(Modifier.height(4.dp))
+    val entries = buildList {
         ContentType.entries.forEach { type ->
-            PanelButton(
+            add(PanelEntry(
+                key = "type_$type",
                 text = if (type == ContentType.MOVIE) "Фильмы" else "Сериалы",
                 selected = state.contentType == type,
+                indent = 0.dp,
                 onClick = {
                     expandedType = type
                     onContentTypeSelected(type)
-                },
-                onLeaveToGrid = onLeaveToGrid,
-                modifier = if (type == ContentType.MOVIE) Modifier.focusRequester(categoryFocus) else Modifier
-            )
+                }
+            ))
             if (expandedType == type) {
-                PanelButton(
-                    text = "Новинки",
-                    selected = state.filter == CatalogFilter.New,
-                    onClick = { onFilterSelected(CatalogFilter.New) },
-                    onLeaveToGrid = onLeaveToGrid,
-                    indent = 12.dp
-                )
+                add(PanelEntry("filter_new", "Новинки", state.filter == CatalogFilter.New, 12.dp) {
+                    onFilterSelected(CatalogFilter.New)
+                })
                 state.categories.forEach { section ->
                     val sectionFilter = categoryFilter(state.source, section)
                     val expanded = expandedForumId == section.forumId
-                    PanelButton(
+                    add(PanelEntry(
+                        key = "section_${section.forumId}",
                         text = when {
                             section.children.isEmpty() -> section.title
                             expanded -> "${section.title} ▾"
@@ -192,64 +204,89 @@ private fun CatalogPanel(
                         },
                         selected = state.filter == sectionFilter ||
                             section.children.any { state.filter == categoryFilter(state.source, it) },
+                        indent = 12.dp,
                         onClick = {
                             if (section.children.isEmpty()) {
                                 onFilterSelected(sectionFilter)
                             } else {
                                 expandedForumId = if (expanded) null else section.forumId
                             }
-                        },
-                        onLeaveToGrid = onLeaveToGrid,
-                        indent = 12.dp
-                    )
+                        }
+                    ))
                     if (expanded) {
                         section.children.forEach { child ->
                             val childFilter = categoryFilter(state.source, child)
-                            PanelButton(
+                            add(PanelEntry(
+                                key = "child_${child.forumId}",
                                 text = child.title,
                                 selected = state.filter == childFilter,
-                                onClick = { onFilterSelected(childFilter) },
-                                onLeaveToGrid = onLeaveToGrid,
-                                indent = 28.dp
-                            )
+                                indent = 28.dp,
+                                onClick = { onFilterSelected(childFilter) }
+                            ))
                         }
                     }
                 }
                 if (state.years.isNotEmpty()) {
-                    PanelButton(
+                    add(PanelEntry(
+                        key = "years",
                         text = if (yearsExpanded) "Годы ▾" else "Годы ▸",
                         selected = state.filter is CatalogFilter.Year,
-                        onClick = { yearsExpanded = !yearsExpanded },
-                        onLeaveToGrid = onLeaveToGrid,
-                        indent = 12.dp
-                    )
+                        indent = 12.dp,
+                        onClick = { yearsExpanded = !yearsExpanded }
+                    ))
                     if (yearsExpanded) {
                         state.years.forEach { year ->
-                            PanelButton(
+                            add(PanelEntry(
+                                key = "year_$year",
                                 text = year.toString(),
                                 selected = state.filter == CatalogFilter.Year(year),
+                                indent = 28.dp,
                                 onClick = {
                                     onFilterSelected(CatalogFilter.Year(year))
                                     yearsExpanded = false
-                                },
-                                onLeaveToGrid = onLeaveToGrid,
-                                indent = 28.dp
-                            )
+                                }
+                            ))
                         }
                     }
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
-        PanelButton(
-            text = "Настройки",
-            selected = false,
-            onClick = onOpenSettings,
-            onLeaveToGrid = onLeaveToGrid
-        )
+        add(PanelEntry("settings", "Настройки", false, 0.dp, onOpenSettings))
+    }
+
+    Column(
+        modifier = modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text("TV-Flix", style = MaterialTheme.typography.headlineMedium, color = Color.White)
+        Spacer(Modifier.height(4.dp))
+        entries.forEachIndexed { index, entry ->
+            val requester = requesters.getOrPut(entry.key) { FocusRequester() }
+            PanelButton(
+                text = entry.text,
+                selected = entry.selected,
+                onClick = entry.onClick,
+                onLeaveToGrid = onLeaveToGrid,
+                indent = entry.indent,
+                modifier = Modifier.focusRequester(requester)
+                    .onFocusChanged { if (it.isFocused) focusKey.value = entry.key }
+                    .onKeyEvent { event ->
+                        if (event.type != KeyEventType.KeyUp) return@onKeyEvent false
+                        val delta = when (event.key) {
+                            Key.DirectionUp -> -1
+                            Key.DirectionDown -> 1
+                            else -> return@onKeyEvent false
+                        }
+                        val target = entries.getOrNull(index + delta) ?: return@onKeyEvent true
+                        runCatching { requesters[target.key]?.requestFocus() }
+                        true
+                    }
+            )
+        }
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun PanelButton(
     text: String,
@@ -259,9 +296,15 @@ private fun PanelButton(
     modifier: Modifier = Modifier,
     indent: androidx.compose.ui.unit.Dp = 0.dp
 ) {
+    val bringIntoView = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     Button(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().padding(start = indent)
+            .bringIntoViewRequester(bringIntoView)
+            .onFocusChanged {
+                if (it.isFocused) scope.launch { bringIntoView.bringIntoView() }
+            }
             .onKeyEvent { event ->
                 if (event.type == KeyEventType.KeyUp && event.key == Key.DirectionRight) {
                     onLeaveToGrid()
