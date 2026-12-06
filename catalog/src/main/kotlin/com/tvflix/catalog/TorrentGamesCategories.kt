@@ -5,6 +5,8 @@ import com.tvflix.shared.model.ContentType
 
 object TorrentGamesCategories {
     const val TOP_100_FORUM_ID = 35
+    const val MOVIES_4K_FORUM_ID = 1001
+    const val SERIES_4K_FORUM_ID = 1002
 
     private val paths = mapOf(
         1 to "movieee",
@@ -12,6 +14,8 @@ object TorrentGamesCategories {
         3 to "serialy",
         4 to "multiplikacija",
         5 to "anime",
+        MOVIES_4K_FORUM_ID to "movieee",
+        SERIES_4K_FORUM_ID to "serialy",
         6 to "movieee/film-short",
         7 to "movieee/film-drama",
         8 to "movieee/film-romance",
@@ -44,6 +48,7 @@ object TorrentGamesCategories {
     )
 
     val MOVIES: List<CatalogCategory> = listOf(
+        leaf(MOVIES_4K_FORUM_ID, "Фильмы в 4K"),
         leaf(5, "Аниме"),
         category(
             100, "Драма, комедия и семья",
@@ -94,6 +99,7 @@ object TorrentGamesCategories {
     )
 
     val SERIES: List<CatalogCategory> = listOf(
+        leaf(SERIES_4K_FORUM_ID, "Сериалы в 4K"),
         leaf(3, "Сериалы"),
         leaf(5, "Аниме")
     )

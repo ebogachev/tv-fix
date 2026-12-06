@@ -2,6 +2,7 @@ package com.tvflix.catalog
 
 import com.tvflix.shared.model.CatalogFilter
 import com.tvflix.shared.model.ContentType
+import com.tvflix.shared.model.Quality
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -85,18 +86,47 @@ class TorrentGamesCatalogRepositoryTest {
     }
 
     @Test
+    fun loadsOnlyUhdReleasesFor4kCategories() = runBlocking {
+        val client = FakeClient(
+            mapOf(
+                MOVIES_PATH to fixture("torrent-games/movies.html"),
+                SERIES_PATH to fixture("torrent-games/movies.html")
+            )
+        )
+        val repository = TorrentGamesCatalogRepository(client)
+
+        val movies = repository.items(
+            ContentType.MOVIE,
+            CatalogFilter.Forum(TorrentGamesCategories.MOVIES_4K_FORUM_ID, "Фильмы в 4K")
+        )
+        val series = repository.items(
+            ContentType.SERIES,
+            CatalogFilter.Forum(TorrentGamesCategories.SERIES_4K_FORUM_ID, "Сериалы в 4K")
+        )
+
+        assertTrue(movies.isNotEmpty())
+        assertTrue(series.isNotEmpty())
+        assertTrue(movies.all { it.quality == Quality.UHD_2160 && it.type == ContentType.MOVIE })
+        assertTrue(series.all { it.quality == Quality.UHD_2160 && it.type == ContentType.SERIES })
+    }
+
+    @Test
     fun returnsGroupedMovieCategories() {
         val repository = TorrentGamesCatalogRepository(FakeClient(emptyMap()))
 
         val categories = repository.categories(ContentType.MOVIE)
 
-        assertEquals("Аниме", categories.first().title)
-        assertEquals("Драма, комедия и семья", categories[1].title)
-        assertEquals(8, categories[1].children.size)
-        assertEquals("Мультфильмы", categories[6].title)
+        assertEquals("Фильмы в 4K", categories.first().title)
+        assertEquals("Аниме", categories[1].title)
+        assertEquals("Драма, комедия и семья", categories[2].title)
+        assertEquals(8, categories[2].children.size)
+        assertEquals("Мультфильмы", categories[7].title)
         assertEquals(TorrentGamesCategories.TOP_100_FORUM_ID, categories.last().forumId)
         assertEquals("Топ 100", categories.last().title)
-        assertEquals(listOf("Сериалы", "Аниме"), repository.categories(ContentType.SERIES).map { it.title })
+        assertEquals(
+            listOf("Сериалы в 4K", "Сериалы", "Аниме"),
+            repository.categories(ContentType.SERIES).map { it.title }
+        )
     }
 
     @Test

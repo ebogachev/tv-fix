@@ -6,6 +6,7 @@ import com.tvflix.shared.model.CatalogFilter
 import com.tvflix.shared.model.CatalogItem
 import com.tvflix.shared.model.CatalogPage
 import com.tvflix.shared.model.ContentType
+import com.tvflix.shared.model.Quality
 import java.net.URI
 import java.util.concurrent.ConcurrentHashMap
 
@@ -30,8 +31,10 @@ class TorrentGamesCatalogRepository(
             is CatalogFilter.Genre -> genrePath(filter.slug)
             is CatalogFilter.Forum -> forumPath(type, filter.forumId)
         }
-        val top100 = filter is CatalogFilter.Forum &&
-            filter.forumId == TorrentGamesCategories.TOP_100_FORUM_ID
+        val forumId = (filter as? CatalogFilter.Forum)?.forumId
+        val top100 = forumId == TorrentGamesCategories.TOP_100_FORUM_ID
+        val only4k = forumId == TorrentGamesCategories.MOVIES_4K_FORUM_ID ||
+            forumId == TorrentGamesCategories.SERIES_4K_FORUM_ID
         val path = if (top100 || page == 1) basePath else "${basePath}page/$page/"
         val html = page(path)
         val defaultType = if (filter == CatalogFilter.New || top100) ContentType.MOVIE else type
@@ -41,6 +44,7 @@ class TorrentGamesCatalogRepository(
             seriesCategory = basePath in SERIES_CATEGORIES
         ).filter { release ->
             (basePath == ANIME_PATH || release.item.type == type) &&
+                (!only4k || release.item.quality == Quality.UHD_2160) &&
                 (filter !is CatalogFilter.Year || release.item.year == filter.year)
         }
         rememberDetailsUrls(releases)
