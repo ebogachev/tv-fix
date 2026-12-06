@@ -26,6 +26,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tvflix.shared.model.CatalogItem
@@ -57,6 +62,7 @@ fun DetailsScreen(
     lastWatchedFileIndex: Int? = null
 ) {
     val backFocus = remember { FocusRequester() }
+    val watchFocus = remember { FocusRequester() }
     LaunchedEffect(item.id) { backFocus.requestFocus() }
 
     Column(
@@ -67,6 +73,14 @@ fun DetailsScreen(
             TextButton(
                 onClick = onBack,
                 modifier = Modifier.focusRequester(backFocus).tvActivate(onBack)
+                    .onKeyEvent { event ->
+                        if (event.type == KeyEventType.KeyUp && event.key == Key.DirectionDown) {
+                            watchFocus.requestFocus()
+                            true
+                        } else {
+                            false
+                        }
+                    }
             ) { Text("← Назад") }
             Spacer(Modifier.weight(1f))
             TextButton(onClick = onOpenSettings, modifier = Modifier.tvActivate(onOpenSettings)) {
@@ -98,7 +112,15 @@ fun DetailsScreen(
             Button(
                 onClick = onWatch,
                 enabled = playbackState !is PlaybackUiState.Preloading,
-                modifier = Modifier.tvActivate(onWatch)
+                modifier = Modifier.focusRequester(watchFocus).tvActivate(onWatch)
+                    .onKeyEvent { event ->
+                        if (event.type == KeyEventType.KeyUp && event.key == Key.DirectionUp) {
+                            backFocus.requestFocus()
+                            true
+                        } else {
+                            false
+                        }
+                    }
             ) {
                 Text("Смотреть с начала")
             }
