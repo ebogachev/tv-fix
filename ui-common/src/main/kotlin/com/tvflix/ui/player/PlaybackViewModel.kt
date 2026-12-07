@@ -166,6 +166,11 @@ class PlaybackViewModel(
         val pending = pendingSelection ?: return
         if (pending.files.none { it.index == file.index }) return
         pendingSelection = null
+        // Показываем загрузку сразу, до обращения к движку, чтобы клик был заметен.
+        mutableState.value = PlaybackUiState.Preloading(
+            pending.item.title, 0f,
+            CachePolicy.resolve(pending.settings, file.sizeBytes, pending.freeDiskBytes)
+        )
         playbackJob = scope.launch {
             try {
                 preloadAndPlay(pending, file)
@@ -181,6 +186,10 @@ class PlaybackViewModel(
     fun playAll() {
         val pending = pendingSelection ?: return
         pendingSelection = null
+        mutableState.value = PlaybackUiState.Preloading(
+            pending.item.title, 0f,
+            CachePolicy.resolve(pending.settings, pending.files.first().sizeBytes, pending.freeDiskBytes)
+        )
         playbackJob = scope.launch {
             try {
                 playPlaylist(pending)
@@ -206,11 +215,13 @@ class PlaybackViewModel(
         val playlist = queue.drop(startIndex)
         val resumeSeconds = lastWatched?.positionSeconds?.takeIf { it >= MIN_RESUME_POSITION_SECONDS } ?: 0
         val cacheBytes = CachePolicy.resolve(pending.settings, playlist.first().sizeBytes, pending.freeDiskBytes)
+        mutableState.value = PlaybackUiState.Preloading(pending.item.title, 0f, cacheBytes)
         engine.setCacheSizeBytes(cacheBytes)
         val info = engine.add(pending.magnet)
         engine.awaitMetadata(info.hash)
         val urls = playlist.map { engine.streamUrl(info.hash, it.index) }
-        player.play(urls, pending.item.title, resumeSeconds)
+        val itemTitles = playlist.map { "${pending.item.title} — ${it.name.substringAfterLast('/')}" }
+        player.play(urls, pending.item.title, resumeSeconds, itemTitles)
         activePlayback = ActivePlayback(pending.item, playlist.first())
         mutableState.value = playingState(pending.item, playlist.first(), queue)
         savePosition(resumeSeconds)
@@ -249,6 +260,7 @@ class PlaybackViewModel(
         startPositionSeconds: Long = 0
     ) {
         val cacheBytes = CachePolicy.resolve(pending.settings, file.sizeBytes, pending.freeDiskBytes)
+        mutableState.value = PlaybackUiState.Preloading(pending.item.title, 0f, cacheBytes)
         engine.setCacheSizeBytes(cacheBytes)
         val info = engine.add(pending.magnet)
         engine.awaitMetadata(info.hash)

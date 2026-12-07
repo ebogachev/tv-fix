@@ -32,7 +32,12 @@ class ExternalProcessPlayer(
     override suspend fun play(streamUrl: String, title: String, startPositionSeconds: Long) =
         play(listOf(streamUrl), title, startPositionSeconds)
 
-    override suspend fun play(streamUrls: List<String>, title: String, startPositionSeconds: Long) =
+    override suspend fun play(
+        streamUrls: List<String>,
+        title: String,
+        startPositionSeconds: Long,
+        itemTitles: List<String>
+    ) =
         withContext(Dispatchers.IO) {
             require(streamUrls.isNotEmpty()) { "Stream URL list must not be empty" }
             require(streamUrls.all { it.isNotBlank() }) { "Stream URL must not be blank" }
@@ -42,7 +47,9 @@ class ExternalProcessPlayer(
                 val failures = mutableListOf<String>()
                 for (command in commands) {
                     try {
-                        process = startProcess(command.withStartPosition(startPositionSeconds) + streamUrls)
+                        val arguments = command.withStartPosition(startPositionSeconds) +
+                            playlistArguments(command, streamUrls, title, itemTitles)
+                        process = startProcess(arguments)
                         this@ExternalProcessPlayer.startPositionSeconds = startPositionSeconds
                         startedAtNanos = System.nanoTime()
                         vlcStatusEnabled = command.isVlc()
@@ -56,6 +63,21 @@ class ExternalProcessPlayer(
                 )
             }
         }
+
+    /** VLC принимает опции каждого пункта плейлиста отдельным аргументом после URL. */
+    private fun playlistArguments(
+        command: List<String>,
+        streamUrls: List<String>,
+        title: String,
+        itemTitles: List<String>
+    ): List<String> = when {
+        command.isVlc() -> streamUrls.flatMapIndexed { index, url ->
+            val itemTitle = itemTitles.getOrNull(index)?.takeIf { it.isNotBlank() } ?: title
+            listOf(url, ":meta-title=$itemTitle")
+        }
+        command.first() == "mpv" -> listOf("--force-media-title=$title") + streamUrls
+        else -> streamUrls
+    }
 
     override suspend fun playbackPositionSeconds(): Long? = withContext(Dispatchers.IO) {
         mutex.withLock {

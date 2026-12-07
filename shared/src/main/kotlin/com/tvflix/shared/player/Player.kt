@@ -8,7 +8,12 @@ interface Player {
     }
 
     /** Плейлист из нескольких файлов; по умолчанию играется только первый. */
-    suspend fun play(streamUrls: List<String>, title: String, startPositionSeconds: Long = 0) {
+    suspend fun play(
+        streamUrls: List<String>,
+        title: String,
+        startPositionSeconds: Long = 0,
+        itemTitles: List<String> = emptyList()
+    ) {
         require(streamUrls.isNotEmpty()) { "Stream URL list must not be empty" }
         play(streamUrls.first(), title, startPositionSeconds)
     }

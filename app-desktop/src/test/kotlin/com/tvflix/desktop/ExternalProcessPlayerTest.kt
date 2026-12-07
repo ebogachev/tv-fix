@@ -40,7 +40,7 @@ class ExternalProcessPlayerTest {
         assertEquals(
             listOf(
                 "flatpak", "run", "org.videolan.VLC", "--play-and-exit",
-                "http://127.0.0.1/stream"
+                "http://127.0.0.1/stream", ":meta-title=Movie"
             ),
             startedCommands.last()
         )
@@ -62,7 +62,7 @@ class ExternalProcessPlayerTest {
         assertEquals(
             listOf(
                 "flatpak", "run", "org.videolan.VLC", "--start-time=1234",
-                "http://127.0.0.1/stream"
+                "http://127.0.0.1/stream", ":meta-title=Movie"
             ),
             startedCommand
         )
@@ -70,5 +70,34 @@ class ExternalProcessPlayerTest {
         assertTrue(player.isPlaying())
         player.stop()
         assertEquals(false, player.isPlaying())
+    }
+
+    @Test
+    fun `playlist items get readable episode titles instead of stream urls`() = runBlocking {
+        var startedCommand: List<String>? = null
+        val player = ExternalProcessPlayer(
+            commands = listOf(listOf("vlc", "--play-and-exit")),
+            startProcess = { command ->
+                startedCommand = command
+                ProcessBuilder("sh", "-c", "sleep 2").start()
+            }
+        )
+
+        player.play(
+            streamUrls = listOf("http://127.0.0.1/stream?index=2", "http://127.0.0.1/stream?index=3"),
+            title = "Декстер",
+            startPositionSeconds = 0,
+            itemTitles = listOf("Декстер — S01E02.mkv", "Декстер — S01E03.mkv")
+        )
+
+        assertEquals(
+            listOf(
+                "vlc", "--play-and-exit",
+                "http://127.0.0.1/stream?index=2", ":meta-title=Декстер — S01E02.mkv",
+                "http://127.0.0.1/stream?index=3", ":meta-title=Декстер — S01E03.mkv"
+            ),
+            startedCommand
+        )
+        player.stop()
     }
 }

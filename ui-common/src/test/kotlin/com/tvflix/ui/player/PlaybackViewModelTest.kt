@@ -120,7 +120,12 @@ class PlaybackViewModelTest {
         val player = object : Player {
             override suspend fun play(streamUrl: String, title: String) = Unit
 
-            override suspend fun play(streamUrls: List<String>, title: String, startPositionSeconds: Long) {
+            override suspend fun play(
+                streamUrls: List<String>,
+                title: String,
+                startPositionSeconds: Long,
+                itemTitles: List<String>
+            ) {
                 playlists += streamUrls
             }
 
@@ -149,6 +154,24 @@ class PlaybackViewModelTest {
         assertIs<PlaybackUiState.Idle>(viewModel.state.value)
         assertEquals(3, history.get(item.id)?.file?.index)
         assertEquals(42, history.get(item.id)?.positionSeconds)
+    }
+
+    @Test
+    fun `episode selection shows loading state immediately`() = runTest {
+        val episodes = listOf(
+            videoFile(index = 1, name = "Dexter/S01E01.mkv"),
+            videoFile(index = 2, name = "Dexter/S01E02.mkv")
+        )
+        val viewModel = viewModel(engine = RecordingEngine(mutableListOf(), episodes))
+
+        viewModel.watch(testItem(type = ContentType.SERIES), CacheSettings(), FREE_DISK_BYTES)
+        advanceUntilIdle()
+        assertIs<PlaybackUiState.SelectingFile>(viewModel.state.value)
+
+        viewModel.selectFile(episodes[1])
+
+        // Состояние меняется синхронно, ещё до запуска корутины и обращения к движку.
+        assertIs<PlaybackUiState.Preloading>(viewModel.state.value)
     }
 
     @Test

@@ -135,7 +135,14 @@ fun DetailsScreen(
             }
         }
         if (playbackState is PlaybackUiState.Playing) {
-            Text("Воспроизведение запущено", color = MaterialTheme.colorScheme.primary)
+            Text(
+                if (playbackState.queueSize > 1) {
+                    "Воспроизведение запущено — серия ${playbackState.queuePosition} из ${playbackState.queueSize}"
+                } else {
+                    "Воспроизведение запущено"
+                },
+                color = MaterialTheme.colorScheme.primary
+            )
         }
         if (playbackState is PlaybackUiState.Error) {
             Text(playbackState.message, color = MaterialTheme.colorScheme.error)
@@ -296,7 +303,15 @@ fun SeriesPickerDialog(
 fun CacheLoadingDialog(state: PlaybackUiState.Preloading, onCancel: () -> Unit) {
     AlertDialog(
         onDismissRequest = {},
-        title = { Text("Загрузка кэша") },
+        title = {
+            Text(
+                if (state.progress == 0f && state.downloadSpeedBytesPerSecond == 0L) {
+                    "Подготовка раздачи…"
+                } else {
+                    "Загрузка кэша"
+                }
+            )
+        },
         text = {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
