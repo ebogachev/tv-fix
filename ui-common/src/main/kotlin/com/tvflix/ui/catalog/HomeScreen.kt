@@ -343,7 +343,7 @@ internal fun PosterGrid(
     onFocusFilters: () -> Unit
 ) {
     val gridState = rememberLazyGridState()
-    LaunchedEffect(focusedIndex, items) {
+    LaunchedEffect(focusedIndex, items.firstOrNull()?.id) {
         if (items.isEmpty()) return@LaunchedEffect
         val index = focusedIndex.coerceIn(0, items.lastIndex)
         gridState.scrollToItem(index)

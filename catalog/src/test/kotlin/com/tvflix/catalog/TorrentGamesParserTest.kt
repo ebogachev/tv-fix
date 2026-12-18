@@ -60,6 +60,11 @@ class TorrentGamesParserTest {
         assertEquals(4_799_625_953, details.sizeBytes)
         assertEquals("129707", details.downloadId)
         assertEquals(listOf("Драма", "музыка"), details.genres)
+        assertEquals("США", details.country)
+        assertEquals(123, details.durationMinutes)
+        assertEquals("любительское, дублированное", details.dubbing)
+        assertEquals("Тони Гилрой", details.director)
+        assertTrue(details.cast.orEmpty().startsWith("Педро Паскаль, Оливия Уайлд"))
         assertTrue(details.description.orEmpty().startsWith("Талантливый виолончелист"))
     }
 

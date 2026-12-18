@@ -17,12 +17,32 @@
 
 ## Сборка
 
+Для запуска Gradle нужен JDK 17, для текущего `jvmToolchain(11)` — JDK 11.
+Полная сборка также требует Android SDK 35. Пути к JDK задаются через
+`JAVA_HOME` и настройки toolchain, а не через абсолютные пути в репозитории.
+
 ```bash
-# Java 11 из системы
+# Linux / macOS
 ./gradlew build
 ```
 
-Модули ui-common/app-* пока не подключены к settings.gradle.kts — их создают агенты.
+```bat
+rem Windows
+gradlew.bat build
+```
+
+## Установка на Windows
+
+Сборка установщика на Windows x86_64:
+
+```bat
+gradlew.bat :app-desktop:packageExe
+```
+
+Файл: `app-desktop/build/compose/binaries/main/exe/tv-flix-1.0.0.exe`.
+Установщик содержит Java и TorrServer; системная Java не требуется. Для
+воспроизведения установите VLC или mpv. Настройки хранятся в `%APPDATA%\TV-Flix`,
+кэш и журналы — в `%LOCALAPPDATA%\TV-Flix`.
 
 ## Запуск на Ubuntu
 
@@ -104,8 +124,8 @@ TV-Flix появится в разделе «Не в Steam». Настройки
 1. В Настройках выберите источник **RuTracker** и нажмите
    **«Войти через браузер»**.
 2. Откроется окно встроенного Chromium (при первом запуске скачивается
-   ~150 МБ нативного браузера в `~/.cache/tv-flix/jcef` — дождитесь
-   загрузки).
+   ~150 МБ нативного браузера в `~/.cache/tv-flix/jcef` на Linux или
+   `%LOCALAPPDATA%\TV-Flix\Cache\jcef` на Windows — дождитесь загрузки).
 3. Залогиньтесь на rutracker.org как обычно, включая проверку Cloudflare
    Turnstile.
 4. После входа окно закроется само: приложение заберёт cookies

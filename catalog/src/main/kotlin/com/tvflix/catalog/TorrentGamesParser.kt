@@ -96,7 +96,17 @@ internal object TorrentGamesParser {
             genres = body?.let { extractField(it, "Жанр") }?.split(',')
                 ?.map { it.trim() }
                 ?.filter { it.isNotEmpty() }
-                .orEmpty()
+                .orEmpty(),
+            country = body?.let { extractField(it, "Страна") },
+            durationMinutes = body?.let { extractField(it, "Продолжительность") }
+                ?.let(RutrackerParser::parseDuration),
+            dubbing = body?.let {
+                extractField(it, "Озвучивание") ?: extractField(it, "Перевод")
+            },
+            director = body?.let {
+                extractField(it, "Режиссер") ?: extractField(it, "Режиссёр")
+            },
+            cast = body?.let { extractField(it, "В ролях") }
         )
     }
 
@@ -144,5 +154,10 @@ internal data class ParsedTorrentGamesDetails(
     val sizeBytes: Long?,
     val downloadId: String?,
     val variants: List<TorrentVariant> = emptyList(),
-    val genres: List<String>
+    val genres: List<String>,
+    val country: String?,
+    val durationMinutes: Int?,
+    val dubbing: String?,
+    val director: String?,
+    val cast: String?
 )

@@ -1,5 +1,6 @@
 package com.tvflix.desktop.rutracker
 
+import com.tvflix.desktop.DesktopPaths
 import me.friwi.jcefmaven.CefAppBuilder
 import me.friwi.jcefmaven.EnumProgress
 import org.cef.CefApp
@@ -17,6 +18,16 @@ import javax.swing.SwingConstants
 import javax.swing.SwingUtilities
 import javax.swing.Timer
 import kotlin.concurrent.thread
+
+fun browserUserAgent(osName: String = System.getProperty("os.name")): String {
+    val platform = if (osName.lowercase().contains("windows")) {
+        "Windows NT 10.0; Win64; x64"
+    } else {
+        "X11; Linux x86_64"
+    }
+    return "Mozilla/5.0 ($platform) AppleWebKit/537.36 (KHTML, like Gecko) " +
+        "Chrome/152.0.0.0 Safari/537.36"
+}
 
 data class RutrackerLoginResult(
     val bbData: String,
@@ -44,7 +55,7 @@ fun cookiesToLoginResult(cookies: Map<String, String>): RutrackerLoginResult? {
  * the cookie store until bb_data/bb_session appears and reports the result.
  */
 class RutrackerLoginWindow(
-    private val installDir: File = File(System.getProperty("user.home"), ".cache/tv-flix/jcef"),
+    private val installDir: File = File(DesktopPaths.current().cacheDir, "jcef"),
     private val onSuccess: (RutrackerLoginResult) -> Unit,
     private val onError: (String) -> Unit
 ) {
@@ -164,8 +175,7 @@ class RutrackerLoginWindow(
         private const val LOGIN_URL = "https://rutracker.org/forum/login.php"
 
         // Must match the UA set on the embedded Chromium (cf_clearance is bound to it).
-        const val USER_AGENT =
-            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36"
+        val USER_AGENT = browserUserAgent()
 
         // CefApp cannot be re-initialized after dispose() in the same JVM,
         // so the instance is shared across login windows for the app lifetime.

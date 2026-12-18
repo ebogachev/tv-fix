@@ -1,5 +1,6 @@
 package com.tvflix.desktop.gamepad
 
+import com.tvflix.desktop.DesktopPaths
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -100,6 +101,6 @@ class GamepadController(
     companion object {
         private const val REPEAT_INITIAL_DELAY_MS = 400L
         private const val REPEAT_INTERVAL_MS = 120L
-        private val logPath = System.getProperty("user.home") + "/.cache/tv-flix/gamepad.log"
+        private val logPath = File(DesktopPaths.current().logDir, "gamepad.log").path
     }
 }

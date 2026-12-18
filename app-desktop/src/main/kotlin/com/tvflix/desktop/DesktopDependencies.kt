@@ -16,18 +16,24 @@ import com.tvflix.shared.player.Player
 import com.tvflix.ui.settings.CatalogSourceSettings
 import org.slf4j.LoggerFactory
 import java.io.File
+import java.io.InputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.util.Locale
 
 class DesktopDependencies(
     val catalogRepository: CatalogRepository,
     val engineRepository: EngineRepository,
     val player: Player,
     val usesMockRepositories: Boolean,
-    val cacheDir: File = File(System.getProperty("user.home"), ".cache/tv-flix").apply { mkdirs() },
-    val settingsStore: CatalogSourceSettingsStore = CatalogSourceSettingsStore(cacheDir),
-    val playbackHistoryStore: DesktopPlaybackHistoryStore = DesktopPlaybackHistoryStore(cacheDir),
+    val paths: DesktopPaths = DesktopPaths.current().apply { ensureDirectories() },
+    val settingsStore: CatalogSourceSettingsStore = CatalogSourceSettingsStore(paths.configDir),
+    val playbackHistoryStore: DesktopPlaybackHistoryStore = DesktopPlaybackHistoryStore(paths.configDir),
     private val switchableCatalog: SwitchableCatalogRepository? =
         catalogRepository as? SwitchableCatalogRepository
 ) : AutoCloseable {
+    val cacheDir: File
+        get() = paths.cacheDir
 
     @Volatile
     var sourceSettings: CatalogSourceSettings = settingsStore.load()
@@ -78,13 +84,14 @@ class DesktopDependencies(
         private val logger = LoggerFactory.getLogger(DesktopDependencies::class.java)
 
         fun create(): DesktopDependencies {
-            val binaryPath = torrServerBinaryPath()
+            val paths = DesktopPaths.current().apply { ensureDirectories() }
+            val binaryPath = torrServerBinaryPath(paths)
             val binary = binaryPath?.let(::File)
-            return if (binary?.isFile == true && binary.canExecute()) {
-                val cacheDir = File(System.getProperty("user.home"), ".cache/tv-flix").apply { mkdirs() }
-                val store = CatalogSourceSettingsStore(cacheDir)
+            return if (isExecutableBinary(binary)) {
+                val executable = checkNotNull(binary)
+                val store = CatalogSourceSettingsStore(paths.configDir)
                 val settings = store.load()
-                logger.info("Using {} catalog and TorrServe engine: {}", settings.source, binary.absolutePath)
+                logger.info("Using {} catalog and TorrServe engine: {}", settings.source, executable.absolutePath)
                 DesktopDependencies(
                     catalogRepository = SwitchableCatalogRepository(
                         CatalogRepositories.create(
@@ -93,10 +100,13 @@ class DesktopDependencies(
                             rutrackerUserAgent = settings.userAgent
                         )
                     ),
-                    engineRepository = TorrServeEngineRepository(serverBinaryPath = binary.absolutePath),
+                    engineRepository = TorrServeEngineRepository(
+                        serverBinaryPath = executable.absolutePath,
+                        serverWorkingDirectory = File(paths.cacheDir, "torrserver").apply { mkdirs() }
+                    ),
                     player = ExternalProcessPlayer(),
                     usesMockRepositories = false,
-                    cacheDir = cacheDir,
+                    paths = paths,
                     settingsStore = store
                 )
             } else {
@@ -108,13 +118,45 @@ class DesktopDependencies(
                     catalogRepository = MockCatalogRepository(),
                     engineRepository = MockEngineRepository(),
                     player = ExternalProcessPlayer(),
-                    usesMockRepositories = true
+                    usesMockRepositories = true,
+                    paths = paths
                 )
             }
         }
 
-        internal fun torrServerBinaryPath(): String? =
+        internal fun torrServerBinaryPath(paths: DesktopPaths): String? =
             System.getProperty("tvflix.torrserver.binary")?.takeIf { it.isNotBlank() }
                 ?: System.getenv("TVFLIX_TORRSERVER_BINARY")?.takeIf { it.isNotBlank() }
+                ?: runCatching { bundledTorrServerBinary(paths)?.absolutePath }
+                    .onFailure { logger.warn("Cannot extract bundled TorrServer", it) }
+                    .getOrNull()
+
+        internal fun isExecutableBinary(
+            binary: File?,
+            osName: String = System.getProperty("os.name")
+        ): Boolean = binary?.isFile == true &&
+            (osName.lowercase(Locale.ROOT).contains("windows") || binary.canExecute())
+
+        internal fun bundledTorrServerBinary(
+            paths: DesktopPaths,
+            osName: String = System.getProperty("os.name"),
+            resourceLoader: () -> InputStream? = {
+                DesktopDependencies::class.java.getResourceAsStream(
+                    "/native/MatriX.145/TorrServer.exe"
+                )
+            }
+        ): File? {
+            if (!osName.lowercase(Locale.ROOT).contains("windows")) return null
+            val target = File(paths.cacheDir, "native/MatriX.145/TorrServer.exe")
+            if (target.isFile) return target
+            val input = resourceLoader() ?: return null
+            target.parentFile.mkdirs()
+            val temporary = File(target.parentFile, "${target.name}.tmp")
+            input.use { stream ->
+                temporary.outputStream().use { output -> stream.copyTo(output) }
+            }
+            Files.move(temporary.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            return target
+        }
     }
 }

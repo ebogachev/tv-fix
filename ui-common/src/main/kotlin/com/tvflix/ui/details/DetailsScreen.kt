@@ -185,13 +185,20 @@ private fun MetadataBlock(item: CatalogItem) {
         modifier = Modifier.fillMaxWidth(0.8f)
     ) {
         val facts = buildList {
-            item.country?.let { add(it) }
             item.year?.let { add(it.toString()) }
             if (item.genres.isNotEmpty()) add(item.genres.joinToString())
-            item.durationMinutes?.let { add(formatDuration(it)) }
         }
         if (facts.isNotEmpty()) {
             Text(facts.joinToString(" · "), style = MaterialTheme.typography.titleMedium)
+        }
+        item.country?.let {
+            Text("Страна: $it", style = MaterialTheme.typography.bodyMedium)
+        }
+        item.durationMinutes?.let {
+            Text("Продолжительность: ${formatDuration(it)}", style = MaterialTheme.typography.bodyMedium)
+        }
+        item.dubbing?.let {
+            Text("Озвучивание: $it", style = MaterialTheme.typography.bodyMedium)
         }
         item.director?.let {
             Text("Режиссёр: $it", style = MaterialTheme.typography.bodyMedium)

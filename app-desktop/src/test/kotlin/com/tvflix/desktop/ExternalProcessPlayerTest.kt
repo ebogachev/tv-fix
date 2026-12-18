@@ -10,7 +10,7 @@ class ExternalProcessPlayerTest {
     @Test
     fun `default commands include VLC installed through Flatpak`() {
         assertTrue(
-            ExternalProcessPlayer.defaultCommands().contains(
+            ExternalProcessPlayer.defaultCommands(osName = "Linux").contains(
                 listOf(
                     "flatpak", "run", "org.videolan.VLC",
                     "--play-and-exit", "--no-video-title-show",
@@ -18,6 +18,18 @@ class ExternalProcessPlayerTest {
                 )
             )
         )
+    }
+
+    @Test
+    fun `Windows commands include standard VLC installation path`() {
+        val commands = ExternalProcessPlayer.defaultCommands(
+            osName = "Windows 11",
+            programFiles = "C:\\Program Files",
+            programFilesX86 = null
+        )
+
+        assertTrue(commands.any { it.first() == "C:\\Program Files\\VideoLAN\\VLC\\vlc.exe" })
+        assertTrue(commands.none { it.contains("flatpak") })
     }
 
     @Test
@@ -31,7 +43,7 @@ class ExternalProcessPlayerTest {
             startProcess = { command ->
                 startedCommands += command
                 if (command.first() == "vlc") throw IOException("vlc: command not found")
-                ProcessBuilder("sh", "-c", "exit 0").start()
+                startTestProcess()
             }
         )
 
@@ -53,7 +65,7 @@ class ExternalProcessPlayerTest {
             commands = listOf(listOf("flatpak", "run", "org.videolan.VLC")),
             startProcess = { command ->
                 startedCommand = command
-                ProcessBuilder("sh", "-c", "sleep 2").start()
+                startTestProcess(delaySeconds = 2)
             }
         )
 
@@ -73,13 +85,14 @@ class ExternalProcessPlayerTest {
     }
 
     @Test
-    fun `playlist items get readable episode titles instead of stream urls`() = runBlocking {
+    fun `playlist items get readable titles with absolute Windows VLC path`() = runBlocking {
         var startedCommand: List<String>? = null
+        val executable = "C:\\Program Files\\VideoLAN\\VLC\\vlc.exe"
         val player = ExternalProcessPlayer(
-            commands = listOf(listOf("vlc", "--play-and-exit")),
+            commands = listOf(listOf(executable, "--play-and-exit")),
             startProcess = { command ->
                 startedCommand = command
-                ProcessBuilder("sh", "-c", "sleep 2").start()
+                startTestProcess(delaySeconds = 2)
             }
         )
 
@@ -92,12 +105,23 @@ class ExternalProcessPlayerTest {
 
         assertEquals(
             listOf(
-                "vlc", "--play-and-exit",
+                executable, "--play-and-exit",
                 "http://127.0.0.1/stream?index=2", ":meta-title=Декстер — S01E02.mkv",
                 "http://127.0.0.1/stream?index=3", ":meta-title=Декстер — S01E03.mkv"
             ),
             startedCommand
         )
         player.stop()
+    }
+
+    private fun startTestProcess(delaySeconds: Int = 0): Process {
+        val windows = System.getProperty("os.name").startsWith("Windows")
+        val command = when {
+            windows && delaySeconds == 0 -> listOf("cmd", "/c", "exit 0")
+            windows -> listOf("cmd", "/c", "ping -n ${delaySeconds + 1} 127.0.0.1 >nul")
+            delaySeconds == 0 -> listOf("sh", "-c", "exit 0")
+            else -> listOf("sh", "-c", "sleep $delaySeconds")
+        }
+        return ProcessBuilder(command).start()
     }
 }

@@ -62,6 +62,7 @@ class RutrackerCatalogRepository(
             country = details.country ?: item.country,
             genres = details.genres.ifEmpty { item.genres },
             durationMinutes = details.durationMinutes ?: item.durationMinutes,
+            dubbing = details.dubbing ?: item.dubbing,
             director = details.director ?: item.director,
             cast = details.cast ?: item.cast,
             qualityLabel = details.qualityLabel ?: item.qualityLabel,

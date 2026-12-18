@@ -75,7 +75,12 @@ class TorrentGamesCatalogRepository(
             sizeBytes = details.sizeBytes ?: item.sizeBytes,
             posterUrl = details.posterUrl ?: item.posterUrl,
             description = details.description ?: item.description,
-            genres = details.genres.ifEmpty { item.genres }
+            genres = details.genres.ifEmpty { item.genres },
+            country = details.country ?: item.country,
+            durationMinutes = details.durationMinutes ?: item.durationMinutes,
+            dubbing = details.dubbing ?: item.dubbing,
+            director = details.director ?: item.director,
+            cast = details.cast ?: item.cast
         )
     }
 

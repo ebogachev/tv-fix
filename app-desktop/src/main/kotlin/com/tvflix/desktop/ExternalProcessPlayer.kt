@@ -10,14 +10,16 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Base64
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 class ExternalProcessPlayer(
     private val commands: List<List<String>> = defaultCommands(),
     private val startProcess: (List<String>) -> Process = { command ->
+        val paths = DesktopPaths.current().apply { ensureDirectories() }
         ProcessBuilder(command)
             .redirectErrorStream(true)
-            .redirectOutput(ProcessBuilder.Redirect.appendTo(File("/tmp/tvflix-player.log")))
+            .redirectOutput(ProcessBuilder.Redirect.appendTo(File(paths.logDir, "player.log")))
             .start()
     }
 ) : Player {
@@ -75,7 +77,7 @@ class ExternalProcessPlayer(
             val itemTitle = itemTitles.getOrNull(index)?.takeIf { it.isNotBlank() } ?: title
             listOf(url, ":meta-title=$itemTitle")
         }
-        command.first() == "mpv" -> listOf("--force-media-title=$title") + streamUrls
+        command.isMpv() -> listOf("--force-media-title=$title") + streamUrls
         else -> streamUrls
     }
 
@@ -129,12 +131,18 @@ class ExternalProcessPlayer(
         if (positionSeconds <= 0) return this
         return when {
             isVlc() -> this + "--start-time=$positionSeconds"
-            first() == "mpv" -> this + "--start=$positionSeconds"
+            isMpv() -> this + "--start=$positionSeconds"
             else -> this
         }
     }
 
-    private fun List<String>.isVlc(): Boolean = first() == "vlc" || contains("org.videolan.VLC")
+    private fun List<String>.executableName(): String =
+        first().replace('\\', '/').substringAfterLast('/')
+            .lowercase(Locale.ROOT).removeSuffix(".exe")
+
+    private fun List<String>.isVlc(): Boolean = executableName() == "vlc" || contains("org.videolan.VLC")
+
+    private fun List<String>.isMpv(): Boolean = executableName() == "mpv"
 
     private data class VlcStatus(val timeSeconds: Long?, val fileIndex: Int?)
 
@@ -142,17 +150,34 @@ class ExternalProcessPlayer(
         private const val VLC_STATUS_URL = "http://127.0.0.1:8099/requests/status.json"
         private const val VLC_HTTP_PASSWORD = "tvflix"
 
-        fun defaultCommands(): List<List<String>> = listOf(
-            listOf(
-                "vlc", "--play-and-exit", "--no-video-title-show",
-                "--extraintf=http", "--http-port=8099", "--http-password=$VLC_HTTP_PASSWORD"
-            ),
-            listOf(
-                "flatpak", "run", "org.videolan.VLC",
-                "--play-and-exit", "--no-video-title-show",
-                "--extraintf=http", "--http-port=8099", "--http-password=$VLC_HTTP_PASSWORD"
-            ),
-            listOf("mpv", "--force-window=yes")
+        fun defaultCommands(
+            osName: String = System.getProperty("os.name"),
+            programFiles: String? = System.getenv("ProgramFiles"),
+            programFilesX86: String? = System.getenv("ProgramFiles(x86)")
+        ): List<List<String>> {
+            val windows = osName.lowercase(Locale.ROOT).contains("windows")
+            val vlcExecutables = buildList {
+                add("vlc")
+                if (windows) {
+                    programFiles?.let { add(File(it, "VideoLAN/VLC/vlc.exe").path) }
+                    programFilesX86?.let { add(File(it, "VideoLAN/VLC/vlc.exe").path) }
+                }
+            }
+            val commands = vlcExecutables.map(::vlcCommand).toMutableList()
+            if (!windows) {
+                commands += listOf(
+                    "flatpak", "run", "org.videolan.VLC",
+                    "--play-and-exit", "--no-video-title-show",
+                    "--extraintf=http", "--http-port=8099", "--http-password=$VLC_HTTP_PASSWORD"
+                )
+            }
+            commands += listOf("mpv", "--force-window=yes")
+            return commands
+        }
+
+        private fun vlcCommand(executable: String): List<String> = listOf(
+            executable, "--play-and-exit", "--no-video-title-show",
+            "--extraintf=http", "--http-port=8099", "--http-password=$VLC_HTTP_PASSWORD"
         )
 
         internal fun parseTimeSeconds(json: String): Long? =

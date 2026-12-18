@@ -23,17 +23,20 @@ class TorrServeEngineRepository internal constructor(
     private val pollIntervalMillis: Long = 1_000,
     private val metadataTimeoutMillis: Long = 60_000,
     private val serverStartTimeoutMillis: Long = 30_000,
-    private val serverLifecycle: EngineServerLifecycle? = null
+    private val serverLifecycle: EngineServerLifecycle? = null,
+    private val serverWorkingDirectory: File? = null
 ) : EngineRepository {
     constructor(
         baseUrl: String = DEFAULT_BASE_URL,
         serverBinaryPath: String? = defaultServerBinaryPath(),
-        serverLifecycle: EngineServerLifecycle? = null
+        serverLifecycle: EngineServerLifecycle? = null,
+        serverWorkingDirectory: File? = null
     ) : this(
         api = HttpTorrServeApi(baseUrl),
         baseUrl = baseUrl,
         serverBinaryPath = serverBinaryPath,
-        serverLifecycle = serverLifecycle
+        serverLifecycle = serverLifecycle,
+        serverWorkingDirectory = serverWorkingDirectory
     )
 
     @Volatile
@@ -58,6 +61,7 @@ class TorrServeEngineRepository internal constructor(
         if (existingProcess?.isAlive == true) return@withContext
 
         val process = ProcessBuilder(binary.absolutePath)
+            .apply { if (serverWorkingDirectory != null) directory(serverWorkingDirectory) }
             .redirectErrorStream(true)
             .redirectOutput(ProcessBuilder.Redirect.DISCARD)
             .start()

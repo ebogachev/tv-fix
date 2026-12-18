@@ -162,6 +162,18 @@ class RutrackerParserTest {
     }
 
     @Test
+    fun parsesDubbingFromTranslationField() {
+        val html = """
+            <h1 class="maintitle">Фильм [2024, США, WEBRip]</h1>
+            <div class="post_body"><span class="post-b">Перевод:</span> Дублированный</div>
+        """.trimIndent()
+
+        val details = RutrackerParser.parseTopicDetails(html)
+
+        assertEquals("Дублированный", details.dubbing)
+    }
+
+    @Test
     fun toleratesTopicWithoutMagnetAndMediaFields() {
         val html = """
             <html><body>

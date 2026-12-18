@@ -48,6 +48,7 @@ data class CatalogItem(
     val durationMinutes: Int? = null,
     val director: String? = null,
     val cast: String? = null,
+    val dubbing: String? = null,
     val qualityLabel: String? = null,
     val leeches: Int = 0
 )
